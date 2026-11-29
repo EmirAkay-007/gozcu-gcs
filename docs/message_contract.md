@@ -156,6 +156,46 @@ The ground station keeps one command in flight. Without an answer within 1 s it 
 same command again, at most 3 times in all, and then reports "no answer from Gözcü". A mode
 choice shows as *pending* until it is acknowledged and `G_MODE` reports it.
 
+## Autopilot → Gözcü
+
+The MCU needs only a few of the autopilot's messages: to know that the autopilot is there
+and armed, to check the flight envelope before it accepts a manoeuvre, and to receive the
+ground station's commands.
+
+| Id | Message | What the MCU uses | Rate |
+|---|---|---|---|
+| 0 | `HEARTBEAT` | From (1, 1): whether the autopilot is there; its flight mode; armed or not | 1 Hz |
+| 30 | `ATTITUDE` | Roll and pitch, for the flight envelope | 10 Hz |
+| 33 | `GLOBAL_POSITION_INT` | Altitude above home and vertical speed | 5 Hz |
+| 74 | `VFR_HUD` | Airspeed | 5 Hz |
+| 76 | `COMMAND_LONG` | The ground station's commands to Gözcü (see *Commands*) | when sent |
+| 77 | `COMMAND_ACK` | Later: the autopilot's answers once the MCU sends it commands | when sent |
+
+The ground station's heartbeat, from (250, 190), reaches the MCU too; the MCU tells the two
+apart by their source.
+
+On the bench (hardware in the loop) mavlink-router passes only these to the MCU. The filter
+sits in the section for the MCU's serial adapter alone; every other endpoint keeps all
+messages:
+
+```ini
+[UartEndpoint mcu]
+Device = /dev/ttyUSB0
+Baud = 115200
+AllowMsgIdOut = 0,30,33,74,76,77
+```
+
+In version 1 the MCU asks for no rates itself. On the bench it receives the streams the
+ground station asks the autopilot for (`MESSAGE_RATES_HZ` in `gcs/fields.py`), at the rates
+in the table. As pymavlink packs them that is about 780 B/s, 7 % of a 115200-baud link
+(11520 B/s).
+
+**Open:** so on the bench the MCU's rates depend on the ground station being connected, and
+on the vehicle there is no router: the MCU gets whatever the autopilot streams on its port and
+drops the rest. Who sets those rates, the autopilot's `SRx_` stream parameters for that port
+or the MCU itself with `SET_MESSAGE_INTERVAL` requests, is to be settled before the
+hardware-in-the-loop flight tests.
+
 ## Example: a CONFIRM-mode encounter
 
 1. `G_STATE = 1`, `G_TGT_ID = 3`; text `ADVISORY: track 3 drone, tau 9.1 s`.
@@ -205,3 +245,4 @@ refusal reasons as text only. Version 1 adds the values marked *v1*, for what th
 to show: the contract version, the watchdog (faults, trips, MPU silence), perception
 running or paused, which track the state is about, a track id, an end marker for track
 frames, and the proposal as values with an id that the operator's decision refers to.
+Version 1 also lists the autopilot's messages the MCU takes (*Autopilot → Gözcü*).
