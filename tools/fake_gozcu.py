@@ -22,6 +22,16 @@ Scenarios:
   stale       safe mode: the newest perception result is too old
   silent      the MCU sends nothing at all, and answers nothing
   cycle       encounter, mpu-silent, stale and silent in turn
+
+With --fly it also flies the avoidance, as the MCU is to (tools/avoid.py): it picks the
+manoeuvre from the threatening track's angles, refuses it if the flight envelope does
+not allow it, and once the proposal is approved (or at once in AUTO mode) it sends the
+autopilot MAV_CMD_DO_REPOSITION, which puts it in GUIDED towards a point away from the
+threat. When the threat has passed it puts the autopilot back in its previous mode. It
+asks the autopilot for the messages it needs on its own link (SET_MESSAGE_INTERVAL):
+ATTITUDE at 10 Hz, GLOBAL_POSITION_INT and VFR_HUD at 5 Hz.
+
+    .venv/bin/python -E tools/fake_gozcu.py --scenario encounter --mode auto --fly
 """
 
 import argparse
@@ -30,6 +40,8 @@ import sys
 import time
 from dataclasses import dataclass
 from typing import Any
+
+import avoid  # tools/avoid.py, next to this file
 
 from gcs.mav import enum_name, mavlink, open_link
 
@@ -61,6 +73,17 @@ STATUS_S = 0.5  # 2 Hz
 TRACKS_S = 0.25  # 4 Hz while there are tracks
 NO_TRACKS_S = 1.0
 STEP_S = 0.05  # how often run() calls step()
+
+# --fly
+PLANE_GUIDED = 15  # ArduPlane's custom_mode numbers
+PLANE_MODES = {0: "MANUAL", 5: "FBWA", 6: "FBWB", 10: "AUTO", 11: "RTL", 12: "LOITER", 15: "GUIDED"}
+ACK_WAIT_S = 1.0
+SENDS = 3  # tries for a command the autopilot does not acknowledge
+STREAMS = {  # message id -> Hz, asked for on the MCU's own link
+    mavlink.MAVLINK_MSG_ID_ATTITUDE: 10,
+    mavlink.MAVLINK_MSG_ID_GLOBAL_POSITION_INT: 5,
+    mavlink.MAVLINK_MSG_ID_VFR_HUD: 5,
+}
 
 
 def encounter_tracks(t: float) -> list[dict[str, float]]:
@@ -97,6 +120,21 @@ def encounter_tracks(t: float) -> list[dict[str, float]]:
     return tracks
 
 
+APPROACHES = ("right", "left", "ahead", "above", "below")
+
+
+def approach_from(track: dict[str, float], side: str) -> dict[str, float]:
+    """The encounter's drone moved to come from another side (--from), to try each manoeuvre."""
+    track = dict(track)
+    if side == "left":
+        track["AZ"] = -track["AZ"]
+    elif side == "ahead":
+        track["AZ"], track["EL"] = 0.5, 0.0
+    elif side in ("above", "below"):
+        track["AZ"], track["EL"] = 1.0, 12.0 if side == "above" else -12.0
+    return track
+
+
 def describe(action: int, value: int, proposal: int) -> str:
     if action == 0:
         modes = {WARN: "WARN", CONFIRM: "CONFIRM", AUTO: "AUTO"}
@@ -116,6 +154,7 @@ class Proposal:
     decided: float | None = None
     why: int = 0
     manoeuvre: int = CLIMB
+    started: bool = False  # --fly: the avoidance has been started for it
 
     def waiting(self) -> bool:
         return self.decision == WAITING
@@ -128,8 +167,29 @@ class Proposal:
 class FakeGozcu:
     """Gözcü's side of the contract. step() and on_command() are given the time."""
 
-    def __init__(self, scenario: str, start: float, mode: int = CONFIRM, inhibit: bool = False):
+    def __init__(
+        self,
+        scenario: str,
+        start: float,
+        mode: int = CONFIRM,
+        inhibit: bool = False,
+        fly: bool = False,
+        sysid: int = 1,
+        approach: str = "right",
+    ):
         self.scenario = scenario
+        self.approach = approach
+        self.fly = fly
+        self.sysid = sysid
+        self.vehicle: avoid.Vehicle | None = None
+        self._seen = set()  # which of the autopilot's messages have come
+        self._heard = avoid.Vehicle(
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1
+        )  # filled as messages come
+        self._avoid: avoid.Avoidance | None = None
+        self._pending: tuple[str, float, int, list[float]] | None = None  # command awaiting its ACK
+        self._streams_asked = False
+        self._clear_until = 0.0
         self.mode = mode
         self.switch = INHIBIT if inhibit else ARM
         self.perception = 1
@@ -153,6 +213,13 @@ class FakeGozcu:
             return
         self._set_fault({"mpu-silent": FAULT_MPU, "stale": FAULT_STALE}.get(scenario, 0), now)
         tracks = encounter_tracks(t) if scenario == "encounter" and self.perception else []
+        if self.approach != "right":
+            tracks = [
+                approach_from(track, self.approach) if track["ID"] == 3 else track
+                for track in tracks
+            ]
+        if self.fly:
+            self._fly(mav, tracks, now)
         state, target = self._assess(tracks, t, round_, now)
         boot_ms = int((now - self._start) * 1000) % 2**32
 
@@ -218,14 +285,22 @@ class FakeGozcu:
             self._proposal = None
         if tau is not None and tau <= AVOID_TAU_S and self._proposed_in != round_:
             self._proposed_in = round_
-            self._propose(now)
+            self._propose(now, closing[0])
         executing = self._proposal is not None and self._proposal.decision == APPROVED
-        if tau is not None and (executing or (tau <= AVOID_TAU_S and self.mode == WARN)):
+        if self.fly:
+            executing = self._avoid is not None
+            if executing:
+                self._avoided_in = round_
+        if self.fly and executing:
+            state = AVOID
+        elif self.fly and now < self._clear_until:
+            state = CLEAR_OF_CONFLICT
+        elif tau is not None and (executing or (tau <= AVOID_TAU_S and self.mode == WARN)):
             self._avoided_in = round_
             state = AVOID
         elif tau is not None and tau <= ADVISORY_TAU_S:
             state = ADVISORY
-        elif self._avoided_in == round_ and 20.0 <= t < 20.0 + CLEAR_OF_CONFLICT_S:
+        elif not self.fly and self._avoided_in == round_ and 20.0 <= t < 20.0 + CLEAR_OF_CONFLICT_S:
             state = CLEAR_OF_CONFLICT
         else:
             state = CLEAR
@@ -233,21 +308,36 @@ class FakeGozcu:
             self._announce(state, closing)
         return state, int(closing[0]["ID"]) if closing else 0
 
-    def _propose(self, now: float) -> None:
+    def _propose(self, now: float, track: dict[str, float] | None = None) -> None:
         if self.mode == WARN:
             return  # WARN only warns
         proposal = Proposal(self._next_proposal, WAITING, now + DECIDE_S)
         self._next_proposal += 1
         self._proposal = proposal
-        if self.switch == INHIBIT:
-            proposal.why = WHY_INHIBIT
-            text = f"Proposal {proposal.id} refused: switch on INHIBIT"
+        name = "climb"
+        why = WHY_INHIBIT if self.switch == INHIBIT else 0
+        if self.fly and track is not None:
+            proposal.manoeuvre = avoid.choose(track["AZ"], track["EL"])
+            name = avoid.NAMES[proposal.manoeuvre]
+            if self.vehicle is None:
+                why = avoid.WHY_ENVELOPE  # nothing heard from the autopilot yet
+            else:
+                why = avoid.refuse(proposal.manoeuvre, self.vehicle, self.switch == ARM)
+        if why:
+            proposal.why = why
+            reason = {
+                avoid.WHY_INHIBIT: "switch on INHIBIT",
+                avoid.WHY_ENVELOPE: "outside the flight envelope",
+                avoid.WHY_MIN_ALT: "below minimum altitude",
+                avoid.WHY_SPEED: "too slow to climb",
+            }[why]
+            text = f"Proposal {proposal.id} refused: {reason}"
             self._decide_proposal(proposal, REFUSED, now, text)
         elif self.mode == AUTO:
-            text = f"Proposal {proposal.id}: climb, executing"
+            text = f"Proposal {proposal.id}: {name}, executing"
             self._decide_proposal(proposal, APPROVED, now, text)
         else:
-            text = f"Proposal {proposal.id}: climb, approve within {DECIDE_S:g} s"
+            text = f"Proposal {proposal.id}: {name}, approve within {DECIDE_S:g} s"
             self._text(mavlink.MAV_SEVERITY_WARNING, text)
 
     def _decide_proposal(self, proposal: Proposal, decision: int, now: float, text: str) -> None:
@@ -263,7 +353,12 @@ class FakeGozcu:
         elif state == AVOID:
             proposal = self._proposal
             executing = proposal is not None and proposal.decision == APPROVED
-            what = f"climbing (proposal {proposal.id})" if executing else "warning only"
+            verb = {CLIMB: "climbing", 2: "descending", 3: "turning left", 4: "turning right"}
+            what = (
+                f"{verb.get(proposal.manoeuvre, 'climbing')} (proposal {proposal.id})"
+                if executing
+                else "warning only"
+            )
             self._text(mavlink.MAV_SEVERITY_CRITICAL, f"AVOID: {what}")
         elif state == CLEAR_OF_CONFLICT:
             self._text(mavlink.MAV_SEVERITY_NOTICE, "Clear of conflict")
@@ -315,6 +410,139 @@ class FakeGozcu:
             self.perception = value
             return accepted, 0
         return mavlink.MAV_RESULT_UNSUPPORTED, 0
+
+    # Flying the avoidance (--fly)
+
+    def on_message(self, msg: Any, now: float) -> None:
+        """Take what the MCU needs from the autopilot's messages, and its ACKs."""
+        if msg.get_srcSystem() != self.sysid or msg.get_srcComponent() != 1:
+            return
+        kind = msg.get_type()
+        v = self._heard
+        if kind == "HEARTBEAT" and msg.type != mavlink.MAV_TYPE_GCS:
+            v.mode = msg.custom_mode
+        elif kind == "GLOBAL_POSITION_INT":
+            v.lat, v.lon, v.rel_alt = msg.lat / 1e7, msg.lon / 1e7, msg.relative_alt / 1000.0
+            if msg.hdg != 65535:  # UINT16_MAX: heading unknown
+                v.heading = msg.hdg / 100.0
+        elif kind == "VFR_HUD":
+            v.airspeed = msg.airspeed
+        elif kind == "ATTITUDE":
+            v.roll, v.pitch = math.degrees(msg.roll), math.degrees(msg.pitch)
+        elif kind == "COMMAND_ACK" and self._pending is not None:
+            what, _, command, _ = self._pending
+            if msg.command == command:
+                self._log.append(f"autopilot: {what} -> {enum_name('MAV_RESULT', msg.result)}")
+                self._pending = None
+            return
+        else:
+            return
+        self._seen.add(kind)
+        # only once every message has come at least once is the picture whole
+        if {"HEARTBEAT", "GLOBAL_POSITION_INT", "VFR_HUD", "ATTITUDE"} <= self._seen:
+            self.vehicle = v
+
+    def _fly(self, mav: Any, tracks: list[dict[str, float]], now: float) -> None:
+        if not self._streams_asked:
+            self._streams_asked = True
+            for msg_id, hz in STREAMS.items():
+                mav.command_long_send(
+                    self.sysid,
+                    1,
+                    mavlink.MAV_CMD_SET_MESSAGE_INTERVAL,
+                    0,
+                    msg_id,
+                    1e6 / hz,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                )
+        self._resend(mav, now)
+        proposal = self._proposal
+        if (
+            self._avoid is None
+            and proposal is not None
+            and proposal.decision == APPROVED
+            and not proposal.started
+            and self.vehicle is not None
+        ):
+            proposal.started = True
+            self._avoid = avoid.Avoidance(proposal.manoeuvre, self.vehicle, PLANE_GUIDED, now)
+            lat, lon, alt = self._avoid.target
+            self._send(
+                mav,
+                "DO_REPOSITION " + avoid.NAMES[proposal.manoeuvre],
+                mavlink.MAV_CMD_DO_REPOSITION,
+                [lat, lon, alt],
+                now,
+            )
+            back = PLANE_MODES.get(self._avoid.previous_mode, self._avoid.previous_mode)
+            self._log.append(
+                f"avoid: {avoid.NAMES[proposal.manoeuvre]} to {lat:.6f}, {lon:.6f}, {alt:.0f} m; "
+                f"back to {back} after"
+            )
+        if self._avoid is None:
+            return
+        threat = any(track["TAU"] > 0 for track in tracks)
+        ended = self._avoid.update(threat, self.vehicle.mode if self.vehicle else -1, now)
+        if ended is None:
+            return
+        back = self._avoid.previous_mode
+        if ended in ("clear", "timeout"):
+            self._send(
+                mav,
+                f"DO_SET_MODE {PLANE_MODES.get(back, back)}",
+                mavlink.MAV_CMD_DO_SET_MODE,
+                [mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, back],
+                now,
+            )
+            word = "Avoidance over" if ended == "clear" else "Avoidance timed out"
+            self._text(
+                mavlink.MAV_SEVERITY_NOTICE, f"{word}, back to {PLANE_MODES.get(back, back)}"
+            )
+            self._clear_until = now + CLEAR_OF_CONFLICT_S
+        else:
+            self._text(mavlink.MAV_SEVERITY_WARNING, "Avoidance ended: the pilot changed the mode")
+        self._avoid = None
+
+    def _send(
+        self, mav: Any, what: str, command: int, args: list[float], now: float, tries: int = 0
+    ) -> None:
+        if command == mavlink.MAV_CMD_DO_REPOSITION:
+            lat, lon, alt = args
+            mav.command_int_send(
+                self.sysid,
+                1,
+                mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                command,
+                0,
+                0,
+                -1.0,
+                mavlink.MAV_DO_REPOSITION_FLAGS_CHANGE_MODE,
+                avoid.LOITER_RADIUS_M,
+                float("nan"),
+                int(lat * 1e7),
+                int(lon * 1e7),
+                alt,
+            )
+        else:
+            mav.command_long_send(self.sysid, 1, command, tries, *args, *[0.0] * (7 - len(args)))
+        self._pending = (what, now, command, [tries, *args])
+
+    def _resend(self, mav: Any, now: float) -> None:
+        if self._pending is None:
+            return
+        what, sent, command, rest = self._pending
+        if now - sent < ACK_WAIT_S:
+            return
+        tries, args = rest[0] + 1, rest[1:]
+        if tries >= SENDS:
+            self._log.append(f"autopilot: no answer to {what}")
+            self._pending = None
+            return
+        self._send(mav, what, command, args, now, tries)
 
     # Sending
 
@@ -393,6 +621,8 @@ def run(conn: Any, gozcu: FakeGozcu, sysid: int, out: Any = None) -> None:
     while True:
         msg = conn.recv_match(blocking=True, timeout=STEP_S / 2)
         now = time.monotonic()
+        if msg is not None and gozcu.fly:
+            gozcu.on_message(msg, now)
         if msg is not None and _is_for_gozcu(msg, sysid) and gozcu.answers(now):
             result, reason = gozcu.on_command(msg, now)
             conn.mav.command_ack_send(
@@ -427,13 +657,36 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--mode", choices=list(MODE_NAMES), default="confirm", help="to start in")
     parser.add_argument("--inhibit", action="store_true", help="the switch starts on INHIBIT")
     parser.add_argument("--sysid", type=int, default=1, help="the vehicle's system id")
+    parser.add_argument(
+        "--fly",
+        action="store_true",
+        help="fly the avoidance in the autopilot (DO_REPOSITION, then back to the previous mode)",
+    )
+    parser.add_argument(
+        "--from",
+        dest="approach",
+        choices=APPROACHES,
+        default="right",
+        help="the side the encounter's drone comes from (right: the aircraft turns left)",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    gozcu = FakeGozcu(args.scenario, time.monotonic(), MODE_NAMES[args.mode], args.inhibit)
-    print(f"fake Gözcü {args.sysid}/{COMPONENT}, scenario {args.scenario}, on {args.conn}")
+    gozcu = FakeGozcu(
+        args.scenario,
+        time.monotonic(),
+        MODE_NAMES[args.mode],
+        args.inhibit,
+        args.fly,
+        args.sysid,
+        args.approach,
+    )
+    print(
+        f"fake Gözcü {args.sysid}/{COMPONENT}, scenario {args.scenario}, on {args.conn}"
+        + (", flying the avoidance" if args.fly else "")
+    )
     try:
         while True:
             try:

@@ -351,6 +351,19 @@ sim/start_sim.sh                               # Gazebo, the camera stream, SITL
 `fake_gozcu.py --help` lists its scenarios: a full encounter every 30 s, clear sky, the
 processor silent, perception stale, Gözcü silent, or all of them in turn.
 
+With `--fly` the stand-in also flies the avoidance, as the microcontroller is to
+(`tools/avoid.py`): once the proposal is approved, or at once in AUTO mode, it sends the
+autopilot `MAV_CMD_DO_REPOSITION` towards a point 400 m away from the threat (60° to the
+side, or straight ahead 40 m higher or lower), and puts it back in its previous mode 3 s
+after the threat has gone, or after 20 s at the latest. A mode change by the pilot ends it
+there. `--from` sets the side the drone comes from, to try each manoeuvre;
+`tools/sitl_auto.py` gets SITL airborne in AUTO on a square to try it against.
+
+```bash
+.venv/bin/python -E tools/sitl_auto.py                         # take off, AUTO; mode, altitude and heading every second
+.venv/bin/python -E tools/fake_gozcu.py --mode auto --fly --from left   # the aircraft turns right
+```
+
 ### Desktop launcher
 `./start.sh --install-launcher` adds a **Gözcü GCS** launcher to the menu and to the
 desktop. It starts the station, unless one runs already, and opens it in a window of its
@@ -434,7 +447,7 @@ web/                         the page: no build step
 ├── js/                      one module per part: map.js, video.js, gozcu.js, vehicle.js, …
 └── vendor/leaflet/          Leaflet 1.9.4
 docs/message_contract.md     the contract between Gözcü and the ground station
-tools/                       link_check, fake_gozcu, fake_autopilot, ui_check
+tools/                       link_check, fake_gozcu (+ avoid), sitl_auto, fake_autopilot, ui_check
 sim/                         start_sim.sh, the changes to SITL_Models, the QR target model
 tests/                       pytest; tests/js for the browser code
 start.sh                     install and start in one command

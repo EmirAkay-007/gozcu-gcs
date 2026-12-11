@@ -166,10 +166,10 @@ ground station's commands.
 |---|---|---|---|
 | 0 | `HEARTBEAT` | From (1, 1): whether the autopilot is there; its flight mode; armed or not | 1 Hz |
 | 30 | `ATTITUDE` | Roll and pitch, for the flight envelope | 10 Hz |
-| 33 | `GLOBAL_POSITION_INT` | Altitude above home and vertical speed | 5 Hz |
+| 33 | `GLOBAL_POSITION_INT` | Position, altitude above home and heading, for the avoidance point | 5 Hz |
 | 74 | `VFR_HUD` | Airspeed | 5 Hz |
 | 76 | `COMMAND_LONG` | The ground station's commands to Gözcü (see *Commands*) | when sent |
-| 77 | `COMMAND_ACK` | Later: the autopilot's answers once the MCU sends it commands | when sent |
+| 77 | `COMMAND_ACK` | The autopilot's answers to the MCU's commands (see *Gözcü → autopilot*) | when sent |
 
 The ground station's heartbeat, from (250, 190), reaches the MCU too; the MCU tells the two
 apart by their source.
@@ -185,16 +185,36 @@ Baud = 115200
 AllowMsgIdOut = 0,30,33,74,76,77
 ```
 
-In version 1 the MCU asks for no rates itself. On the bench it receives the streams the
-ground station asks the autopilot for (`MESSAGE_RATES_HZ` in `gcs/fields.py`), at the rates
-in the table. As pymavlink packs them that is about 780 B/s, 7 % of a 115200-baud link
-(11520 B/s).
+The MCU asks for the rates in the table itself, with one `MAV_CMD_SET_MESSAGE_INTERVAL`
+for each of 30, 33 and 74 when it first hears the autopilot, so that they do not depend on
+the ground station being connected, nor on the router (there is none on the vehicle). As
+pymavlink packs them that is about 780 B/s, 7 % of a 115200-baud link (11520 B/s).
 
-**Open:** so on the bench the MCU's rates depend on the ground station being connected, and
-on the vehicle there is no router: the MCU gets whatever the autopilot streams on its port and
-drops the rest. Who sets those rates, the autopilot's `SRx_` stream parameters for that port
-or the MCU itself with `SET_MESSAGE_INTERVAL` requests, is to be settled before the
-hardware-in-the-loop flight tests.
+## Gözcü → autopilot
+
+To fly a manoeuvre the MCU sends the autopilot, at (1, 1), one `COMMAND_INT`:
+
+| Field | Value |
+|---|---|
+| `command` | `MAV_CMD_DO_REPOSITION` (192) |
+| `frame` | `MAV_FRAME_GLOBAL_RELATIVE_ALT_INT` |
+| `param1` | `-1` (the default speed) |
+| `param2` | `MAV_DO_REPOSITION_FLAGS_CHANGE_MODE` (1): the autopilot goes to GUIDED |
+| `param3` | loiter radius at the point, 80 m |
+| `x`, `y`, `z` | the point, latitude and longitude × 10⁷, and altitude above home in metres |
+
+The point is 400 m from the aircraft: 60° to the side of its heading for a turn, or along
+its heading 40 m higher or lower. It is sent once, again only if no `COMMAND_ACK` comes
+within 1 s (three tries in all): each one makes ArduPlane lay its path afresh.
+
+3 s after the last closing track, or 20 s after the start, whichever is first, the MCU puts
+the autopilot back in the mode it was in with `MAV_CMD_DO_SET_MODE` (`param1` 1, `param2`
+the ArduPlane mode number: AUTO 10, so a mission goes on where it was). If the mode leaves
+GUIDED in between, the pilot has taken over: the avoidance ends there and the MCU sends
+nothing more. `tools/avoid.py` is this logic in Python, as the MCU is to run it.
+
+The router filter above passes the autopilot's answers (77) to the MCU; what the MCU sends
+the autopilot is not filtered.
 
 ## Example: a CONFIRM-mode encounter
 
@@ -245,4 +265,5 @@ refusal reasons as text only. Version 1 adds the values marked *v1*, for what th
 to show: the contract version, the watchdog (faults, trips, MPU silence), perception
 running or paused, which track the state is about, a track id, an end marker for track
 frames, and the proposal as values with an id that the operator's decision refers to.
-Version 1 also lists the autopilot's messages the MCU takes (*Autopilot → Gözcü*).
+Version 1 also lists the autopilot's messages the MCU takes (*Autopilot → Gözcü*) and the
+commands it sends the autopilot to avoid (*Gözcü → autopilot*).
