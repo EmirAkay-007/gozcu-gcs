@@ -448,6 +448,7 @@ web/                         the page: no build step
 └── vendor/leaflet/          Leaflet 1.9.4
 docs/message_contract.md     the contract between Gözcü and the ground station
 tools/                       link_check, fake_gozcu (+ avoid), sitl_auto, fake_autopilot, ui_check
+mcu/                         the avoidance in C++ for the MCU, an example sketch, a SITL runner
 sim/                         start_sim.sh, the changes to SITL_Models, the QR target model
 tests/                       pytest; tests/js for the browser code
 start.sh                     install and start in one command
