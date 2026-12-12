@@ -19,7 +19,7 @@
 | # | Bölüm | Durum | Beklenen girdi |
 |---|---|---|---|
 | 1 | Özet ve demo videosu | `[ÖLÇÜM]` | B1/B2 çekimleri, kurgu |
-| 2 | Problem | `[KARTSIZ]` | dış kaynak atıfları |
+| 2 | Problem | `[YAZILDI]` | yeni SHT-İHA'nın transponder hükmü |
 | 3 | Mimari: "YZ önerir, MCU karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
 | 4 | Donanım ve devre şeması | `[KISMEN]` | fotoğraflar, şema, pinlerin ana sketch'le teyidi |
 | 5 | Algı hattı | `[YAZILDI]` | sky maskesi süresinin kaynağı |
@@ -29,7 +29,7 @@
 | 9 | Sonuçlar ve hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
 | 10 | Sınırlamalar | `[KARTSIZ]` | ölçüm gününden gelecek yeni maddeler |
 | 11 | Kendin kur | `[KISMEN]` | ana sketch'in nerede yayımlanacağı |
-| 12 | Lisans ve atıflar | `[KARTSIZ]` | lisans teyitleri |
+| 12 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri, arkadaşın adı |
 
 **Project Hub eşlemesi.** Hub'daki proje sayfalarında metinden ayrı yapılandırılmış alanlar var:
 *Devices & Components*, *Software & Tools*, *Project description*, *Code* (yayın sırasında
@@ -63,23 +63,80 @@ yeniden bakılacak). Bölüm 4'ün parça listesi *Devices & Components*'a, böl
 
 ---
 
-## 2. Problem `[KARTSIZ]`
+## 2. Problem `[YAZILDI]`
 
-**Amaç:** Küçük İHA'lar için neden *görsel* algıla-ve-kaçın gerektiğini kurmak.
+İnsanlı bir uçakta çarpışmanın son savunma hattı pilotun gözüdür: "gör ve sakın". Pilotsuz bir
+uçakta bu gözü bir sistemin taşıması gerekir. Buna *algıla ve kaçın* (detect and avoid, DAA)
+deniyor. Görüş hattı ötesine uçan her İHA'nın sorusu aynı: yakınımdaki trafiği nasıl bilirim?
 
-**İçerik notları**
-- Çarpışma riski taşıyan trafiğin önemli kısmı kendini elektronik olarak bildirmez: diğer küçük
-  İHA'lar, hafif uçakların bir kısmı, kuşlar. Transponder/ADS-B'ye dayanan sistemler bunları görmez.
-- Küçük İHA'da radar/lidar ağırlık, güç ve maliyet yüzünden zor; kamera hafif ve ucuz.
-  Zorluk şu: hedef uzakta birkaç piksel, karar için az zaman var, gömülü işlemcide çalışmalı.
-- Neden UNO Q: tek kartta iki "beyin". Linux tarafı ağır algıyı, gerçek zamanlı MCU güvenlik
-  kararını taşır. Bu ayrım bölüm 3'teki mimarinin temeli.
-- Başarı ölçütü olarak NMAC tanımı: yatayda < 152,4 m (500 ft) ve dikeyde < 30,5 m (100 ft).
+### Elektronik olarak görünmeyen trafik
 
-**Doğrulanmalı (dış kaynak gerekiyor; kaynaksız iddia yazılmayacak)**
-- Transponder/ADS-B taşıma zorunluluğunun kimleri kapsadığı (Türkiye SHGM ve EASA/FAA için birer atıf).
-- NMAC tanımının kaynağı (ör. RTCA DO-365 / ASTM F3442 ailesi; hangisi olduğu teyit edilecek).
-- Varsa küçük İHA–hava aracı yakın geçiş istatistiği için bir resmi kaynak.
+İlk akla gelen çözüm, hava araçlarının konumlarını yayımladığı kooperatif sistemler: transponder ve
+ADS-B. Bunlar yalnız **taşıyanı** gösterir, ve herkes taşımıyor:
+
+- **ABD:** ADS-B Out yalnız belirli hava sahalarında zorunlu: A, B ve C sınıfı sahalar, 48 eyalette
+  10.000 ft MSL'nin üstü ve büyük havalimanlarının çevresi (14 CFR 91.225). Elektrik sistemi olmadan
+  sertifikalanmış hava araçları, örneğin planörler ve balonlar, bu sahaların bir kısmında ADS-B'siz
+  uçabiliyor.
+- **Avrupa Birliği:** transponder, yetkili makamın *transponder zorunlu bölge* (TMZ) ilan ettiği
+  sahalarda zorunlu (SERA.6005(b)). Planör ve balonlar için de transponder yalnız TMZ'de isteniyor
+  (SAO.IDE.135, BOP.BAS.360).
+- **Küçük İHA'ların kendisi:** ABD'de Part 107 kapsamındaki küçük İHA'ların ADS-B Out yayını yapması
+  yasak (14 CFR 107.53). Gerekçe, çok sayıda İHA'nın ADS-B frekanslarını doyurup insanlı havacılığın
+  bu sistemini kör etmesi. Türkiye'de 2016 tarihli SHT-İHA talimatı (2020 değişikliğiyle) Mode-S
+  transponder ve "TCAS veya ADS-B benzeri algıla ve sakın sistemini" yalnız 150 kg ve üzeri İHA3
+  sınıfı için zorunlu tutuyordu.
+- **Kuşlar** hiçbir şey yayımlamıyor.
+
+Yani küçük bir İHA'nın karşılaşabileceği trafiğin önemli bir kısmı (başka küçük İHA'lar, alçakta
+uçan hafif hava araçlarının bir kısmı, kuşlar) elektronik olarak görünmez. Onu görmek için hedefin
+kendisini algılayan, kooperatif olmayan bir sensör gerekiyor.
+
+### Neden kamera
+
+Radar ve lidar da bu iş için kullanılıyor; ancak bizim değerlendirmemizce küçük bir İHA'nın taşıma ve
+güç bütçesine sığmaları zor. Kamera hafif, ucuz ve zaten birçok İHA'da var. Zorluğu başka yerde:
+
+- **Hedef küçük:** çarpışma için zaman varken hedef uzaktadır, yani görüntüde birkaç piksel.
+- **Zaman az:** karşı karşıya yaklaşan iki hava aracında karar için yalnız birkaç saniye var
+  (bölüm 9'daki kampanyada öneri çarpışmadan ~9 s önce geliyor).
+- **Mesafe bilinmiyor:** tek kamera uzaklığı ölçmez; çarpışmaya kalan süre (τ), hedefin görüntüde
+  ne hızla büyüdüğünden kestirilmek zorunda.
+- **Hesap gömülü:** bütün bunlar uçağın üstünde, küçük bir kartta, gerçek zamanlı çalışmalı.
+
+### Başarı ölçütü
+
+Gözcü'nün sonuçlarını havacılıkta yerleşik bir ölçütle değerlendiriyoruz: **yakın havada çarpışma**
+(near mid-air collision, NMAC): iki hava aracı arasındaki mesafenin aynı anda yatayda 500 ft'in
+(152,4 m) ve dikeyde 100 ft'in (30,5 m) altına inmesi. Bu eşikler 1969'da FAA'nın NMAC çalışma grubundan geliyor ve
+güvenlik modellemesinde hâlâ kullanılıyor. Bölüm 9'daki karşılaşma kampanyası her karşılaşmayı bu
+tanımla sayıyor.
+
+### Gözcü'nün yaklaşımı
+
+Gözcü, bu problemi Arduino UNO Q'nun tek kartındaki iki işlemciye bölüyor: Linux tarafı kameradan
+hedefleri bulup τ'yu kestiriyor, gerçek zamanlı mikrodenetleyici ise önerilen her manevrayı uçuş
+zarfına göre denetleyip otopilota tek komutu o veriyor (bölüm 3). Amaç bir sertifikalı DAA sistemi
+değil; küçük bir İHA için bu fikrin bir yarışma kartında, ölçülebilir hedeflerle nasıl
+kurulabileceğini göstermek.
+
+**Kaynaklar**
+
+- FAA, *ADS-B Frequently Asked Questions*: <https://www.faa.gov/air_traffic/technology/equipadsb/resources/faq>
+- FAA, *Do I Need to Equip?*: <https://www.faa.gov/air_traffic/technology/equipadsb/research/do_i_need_to_equip>
+- 14 CFR 91.225: <https://www.law.cornell.edu/cfr/text/14/91.225>
+- 14 CFR 107.53: <https://www.law.cornell.edu/cfr/text/14/107.53>; gerekçe, FAA'nın Remote ID
+  kuralının önsözü, bölüm XVII: <https://govinfo.gov/link/fr/86/4505>
+- Regulation (EU) No 923/2012 (SERA), SERA.6005(b):
+  <https://regulatorylibrary.caa.co.uk/923-2012/Content/Regs/01580_SERA6005_Requirements_for_communications_and_SSR_transponder.htm>
+- Planör ve balonlar için TMZ (SAO.IDE.135, BOP.BAS.360), EASA Community: <https://www.easa.europa.eu/community/post/67>
+- SHGM, SHT-İHA (yayım 22/02/2016, değişiklik 04, 12/07/2020), madde 7(4):
+  <https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/SHT-IHA_Rev-05.pdf>
+- NMAC tanımı ve 1969 kökeni: Remote ID for separation provision and multi-agent navigation,
+  <https://arxiv.org/pdf/2309.00843>
+
+> **Yayından önce:** SHGM SHT-İHA'yı 30 Temmuz 2026'da baştan yeniledi; transponder/ADS-B hükmünün
+> yeni metinde ne olduğu doğrulanmalı (yeni metin bulunamadı, yukarıdaki eski metindir).
 
 ---
 
@@ -616,27 +673,93 @@ arkadaştan gozcu-gcs'te `mcu/main/` altına eklemesi istenecek; gelince 3. adı
 
 ---
 
-## 12. Lisans ve atıflar `[KARTSIZ]`
+## 12. Lisans ve atıflar `[YAZILDI]`
 
-**Amaç:** Her parçanın lisansı ve emeği geçenlerin adı.
+### Bu proje
 
-**İçerik notları**
-- **Bu proje:** gozcu-model **AGPL-3.0** (eğitimde kullanılan Ultralytics de AGPL-3.0);
-  gozcu-gcs **MIT**. Üçüncü taraf listesi: `THIRD_PARTY_NOTICES.md`.
-- **Veri:** Halmstad drone-detection-dataset (Svanström vd.), README'de CC0-1.0, YouTube kaynaklı
-  klipler hariç tutuldu. Demo klibi `V_DRONE_001` de buradan. Atıf: veri setinin makalesi.
-- **Yazılım:** Ultralytics YOLO11 (AGPL-3.0), LiteRT, OpenCV, ArduPilot ve SITL (GPL-3.0),
-  MAVProxy (GPL-3.0), Gazebo Harmonic (Apache-2.0), ardupilot_gazebo (LGPL-3.0), pymavlink
-  (LGPL-3.0), mavlink-router, Leaflet (BSD-2), OpenStreetMap verisi (ODbL), arduino-router ve
-  Arduino_RouterBridge, MAVLink C kütüphanesi.
-- **Takım:** Hüseyin Emir Akay: YKİ, algı hattı ve model, MCU kütüphanesi (`mcu/`), simülasyon ve
-  karşılaşma kampanyası. Arkadaş (GitHub `maRhfzN`): kart, kurulumu ve kablolaması, App Lab
-  sketch'i, karttaki ölçümler. (gozcu-gcs `README.md` "Team" ile aynı.)
-- Teşekkür: Robotistan ve Arduino (yarışma, kart).
+| Depo | İçerik | Lisans |
+|---|---|---|
+| [gozcu-model](https://github.com/EmirAkay-007/gozcu-model) | Algı hattı, eğitim ve değerlendirme araçları, kart uygulaması | AGPL-3.0 |
+| [gozcu-gcs](https://github.com/EmirAkay-007/gozcu-gcs) | Yer istasyonu, MCU kütüphanesi (`mcu/`), SITL araçları, bu yazı | MIT |
 
-**Doğrulanmalı**
-- Halmstad lisansı yayından önce veri setinin kendi sayfasından teyit edilecek (devir notu §4).
-- LiteRT, OpenCV, mavlink-router, arduino-router, Arduino_RouterBridge ve MAVLink C kütüphanesinin
-  lisansları kaynağından okunup yazılacak.
-- AOT / Drone-vs-Bird kullanılmadıysa listeye girmez (bölüm 6).
-- Arkadaşın adının yayında nasıl geçeceği (şimdilik yalnız GitHub adı; arkadaş listesinde).
+gozcu-model AGPL-3.0, çünkü eğitimde kullanılan Ultralytics da AGPL-3.0. Kartta çalışan model,
+Ultralytics'in ön eğitimli YOLO11n-cls ağırlıklarından eğitilip LiteRT'ye çevrildi.
+
+### Veri
+
+**Halmstad drone-detection-dataset**: F. Svanström, F. Alonso-Fernandez ve C. Englund. İsveç'teki
+üç havalimanında kaydedilmiş görünür bant, kızılötesi ve ses verisi; video etiketleri uçak, kuş, dron
+ve helikopter. Gözcü'nün sınıflandırıcısı bu verinin görünür bant videolarından kesilen kırpıntılarla
+eğitildi; demo klibi `V_DRONE_001` de bu veri setinden.
+
+- F. Svanström, F. Alonso-Fernandez, C. Englund, "A dataset for multi-sensor drone detection",
+  *Data in Brief* 39 (2021) 107521, doi:10.1016/j.dib.2021.107521.
+- F. Svanström, C. Englund, F. Alonso-Fernandez, "Real-Time Drone Detection and Tracking With
+  Visible, Thermal and Acoustic Sensors", ICPR 2020.
+- Depo: <https://github.com/DroneDetectionThesis/Drone-detection-dataset>; veri:
+  doi:10.5281/zenodo.5500576.
+
+Veri setinin uçak ve helikopter kategorilerindeki 11 + 38 klip, makaleye göre bir YouTube
+kanalındaki ("Virtual Airfield operated by SK678387") materyalden alınmış. Üçüncü taraf içeriği
+olduğu için Gözcü'nün eğitim verisinden çıkarıldı (gozcu-model `data/manifests/halmstad_v.csv`,
+`youtube` sütunu).
+
+### Yazılım
+
+Lisanslar 12 Aralık 2026'da paketlerin kendi meta verisinden ya da proje sayfalarından okundu.
+"Nasıl kullanılıyor" sütunu, Gözcü'nün o yazılımla bağını gösteriyor: koduna bağlanan bir kütüphane
+mi, yoksa ayrı çalışan bir program mı.
+
+| Yazılım | Gözcü'de ne için | Lisans | Nasıl kullanılıyor |
+|---|---|---|---|
+| Ultralytics (YOLO11n-cls) | Sınıflandırıcının eğitimi | AGPL-3.0 | Eğitimde kütüphane |
+| LiteRT (`ai-edge-litert`) | Kartta çıkarım | Apache-2.0 | Kütüphane |
+| OpenCV | Görüntü işleme | Apache-2.0 | Kütüphane |
+| NumPy | Sayısal hesap | BSD-3-Clause | Kütüphane |
+| Pillow | Kırpıntının küçültülmesi | MIT-CMU | Kütüphane |
+| msgpack | Bridge mesajları | Apache-2.0 | Kütüphane |
+| arduino-router | Kartta MPU ↔ MCU yönlendirici | GPL-3.0-or-later | Ayrı servis; soketiyle konuşuluyor |
+| Arduino_RouterBridge | MCU tarafında Bridge | MPL-2.0 | Sketch'e derleniyor |
+| Arduino Zephyr çekirdeği | MCU'da sketch'in platformu | Apache-2.0 | Sketch'e derleniyor |
+| MAVLink C kütüphanesi | MCU'da MAVLink | MIT (üretilmiş kod) | Sketch'e derleniyor |
+| pymavlink | Yer istasyonu ve SITL araçları | LGPL-3.0 | Kütüphane |
+| mavlink-router | HITL'de bağlantıların dağıtımı | Apache-2.0 | Ayrı program |
+| ArduPilot (SITL), MAVProxy | Test uçuşları | GPL-3.0 | Ayrı program |
+| Gazebo Harmonic, ardupilot_gazebo | Görüntülü simülasyon | Apache-2.0, LGPL-3.0 | Ayrı program |
+| ffmpeg | Laptop kamerasının yayını, YKİ'de video | GPL-2.0-or-later (Ubuntu derlemesi) | Ayrı program |
+| Leaflet, OpenStreetMap | YKİ haritası | BSD-2-Clause, ODbL | Kütüphane, harita verisi |
+
+Yer istasyonunun geri kalan Python bağımlılıklarının (FastAPI, uvicorn ve diğerleri) tam listesi:
+gozcu-gcs [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+### Teşekkür
+
+- Yarışmayı düzenleyen Robotistan'a ve kartı geliştiren Arduino'ya.
+- Veri setini açık yayımlayan Svanström, Alonso-Fernandez ve Englund'a.
+- ArduPilot, Gazebo ve MAVLink topluluklarına: bu proje simülasyonu ve otopilotu sıfırdan yazmak
+  zorunda kalmadığı için bu sürede bitebildi.
+
+### Takım
+
+- **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Atatürk Üniversitesi
+  Bilgisayar Mühendisliği: yer istasyonu, algı hattı ve model, MCU kütüphanesi (`mcu/`), simülasyon ve
+  karşılaşma kampanyası.
+- **[maRhfzN](https://github.com/maRhfzN)**: kart, kurulumu ve kablolaması, App Lab sketch'i, karttaki
+  ölçümler.
+
+**Kaynaklar (lisanslar):** paket meta verileri (`pip download`, Aralık 2026); arduino-router:
+<https://github.forks.workers.dev/arduino/arduino-router> (SPDX GPL-3.0-or-later); Arduino_RouterBridge:
+<https://www.arduinolibraries.info/libraries/arduino_router-bridge>; Arduino Zephyr platformu ve App
+Lab: <https://forum.arduino.cc/t/uno-q-and-open-source/1408801/2>; MAVLink: <https://github.com/Inv3nt0r1/mavlink>
+(MAVLink README'sinin aynası); mavlink-router: meson tanımındaki `license: 'Apache 2.0'`; Halmstad:
+<https://pmc.ncbi.nlm.nih.gov/articles/PMC8573135>.
+
+> **Yayından önce:**
+> - Halmstad verisinin lisansı doğrulanmalı. Makale verinin lisansını yazmıyor (CC BY yalnız makalenin),
+>   GitHub README'si "Free to download, use and edit" diyor; gozcu-model README'sindeki "CC0-1.0"
+>   Zenodo kaydından (doi:10.5281/zenodo.5500576) teyit edilmeli.
+> - v1 eğitiminde AOT ya da Drone-vs-Bird kullanıldıysa "Veri" bölümüne eklenecek (gozcu-model
+>   README'si üçünü de listeliyor).
+> - Arkadaşın adının nasıl geçeceği (arkadaş listesi).
+> - Lisans kaynaklarından üçü ayna sayfa (arduino-router, MAVLink, mavlink-router); asıl repolardan
+>   teyit edilmeli.
