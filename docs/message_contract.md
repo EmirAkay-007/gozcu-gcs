@@ -108,8 +108,8 @@ video. Only `Tk_RATE` is compensated, as threat assessment needs it.
 `Tk_TAU` comes from how fast the track grows: the slope of the log of its size over the last
 1.5 s, at most 99 s. It is `-2` (unknown) while that cannot be told yet: the track covers less
 than 1.2 s, has fewer than 6 points, or its median size is under 10 px. It is `-1` (not
-closing) when it is not growing, or has grown less than 20 % from the first to the last third
-of the window. Only `Tk_TAU > 0` counts as closing; the MCU
+closing) when it is not growing, or has grown less than 10 % from the first to the last third
+of the window (so a steadily closing intruder gets a τ from about 10.7 s before the meeting). Only `Tk_TAU > 0` counts as closing; the MCU
 never proposes or avoids on `-1` or `-2`. The ground station shows a τ only when it is
 closing, `?` when it is unknown and a dash when it is not closing.
 

@@ -8,9 +8,16 @@ put in on purpose, so that a result means something for the real system:
   - it is seen only inside the camera's field of view, against the sky (the sky mask
     drops anything below the horizon), and once it is at least DETECT_PX across;
   - a track is reported only after CONFIRM_S of seeing it (2 of 3 frames at ~6 Hz);
-  - τ is unknown (-2) until the track is TAU_MIN_S old and TAU_MIN_PX across, as in
-    gozcu-model's Tracker.tau; -1 when it is not closing;
-  - everything is reported LATENCY_S late, with a little noise on the angles and on τ.
+  - τ comes from the same rule as gozcu-model's Tracker.tau, run on the intruder's apparent
+    size over the last TAU_WINDOW_S: unknown (-2) while there are fewer than TAU_MIN_PTS sizes,
+    the track covers less than 0.8 of the window or its median size is under TAU_MIN_PX; then
+    1/k from the Theil-Sen slope k of ln(size), but only if the last third of the window is
+    MIN_GROWTH larger than the first (-1, "not closing", otherwise). With MIN_GROWTH 1.10 a
+    head-on intruder gets a τ from about 10.7 s before the meeting, ~0.7 s high (the slope
+    is the window's, not the newest frame's). The first version of this model gave a τ as
+    soon as the track was 1.5 s old and 10 px, which was too kind: the pipeline's 1.2 growth
+    rule then only gave one from ~5 s (found 12 Dec);
+  - everything is reported LATENCY_S late, with a little noise on the angles.
 
 Frames: local east/north/up metres around a reference point (flat earth, good for the
 few kilometres of an encounter); the aircraft's attitude as MAVLink's ATTITUDE gives it
@@ -24,6 +31,7 @@ from __future__ import annotations
 
 import math
 import random
+import statistics
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -35,13 +43,13 @@ WIDTH, HEIGHT, HFOV_DEG = 1280, 720, 70.0
 # the perception pipeline's limits
 DETECT_PX = 4.0  # smaller is lost at half resolution (measured on phone clips, 12 Dec)
 CONFIRM_S = 0.35
-TAU_MIN_S = 1.5
+TAU_WINDOW_S = 1.5  # gozcu-model Tracker: tau_window_s, tau_min_pts, tau_min_px, min_growth
+TAU_MIN_PTS = 6
 TAU_MIN_PX = 10.0
+MIN_GROWTH = 1.10
 TAU_MAX_S = 99.0
-CLOSING_MIN_MPS = 0.5  # slower than this is "not closing"
 LATENCY_S = 0.25
 NOISE_DEG = 0.05
-TAU_NOISE = 0.10  # relative
 HORIZON_MARGIN_DEG = 1.0  # how far below the horizon the sky mask still lets it through
 
 DRONE, AIRCRAFT, BIRD = 2, 1, 3  # Tk_CLS
@@ -177,11 +185,11 @@ class Perception:
     detect_px: float = DETECT_PX
     latency_s: float = LATENCY_S
     noise_deg: float = NOISE_DEG
-    tau_noise: float = TAU_NOISE
+    min_growth: float = MIN_GROWTH
     seed: int = 0
     track_id: int = 1
     _seen_since: float | None = None
-    _first_px_ok: float | None = None
+    _sizes: list = field(default_factory=list)  # (frame time, size px) while seen
     _history: deque = field(default_factory=deque)
     _rng: random.Random = field(init=False)
 
@@ -211,16 +219,39 @@ class Perception:
             "RATE": rate,
         }
 
+    def tau(self, t_frame: float, since: float) -> float:
+        """gozcu-model's Tracker.tau on the sizes up to t_frame (since: when first seen)."""
+        w = [(ts, px) for ts, px in self._sizes if t_frame - TAU_WINDOW_S - 1e-6 <= ts <= t_frame]
+        if len(w) < TAU_MIN_PTS or t_frame - since < TAU_WINDOW_S * 0.8:
+            return -2.0
+        if (
+            statistics.median(round(px) for _, px in w) < TAU_MIN_PX
+        ):  # the pipeline's sizes are whole
+            return -2.0
+        slopes = [
+            (math.log(b[1]) - math.log(a[1])) / (b[0] - a[0])
+            for i, a in enumerate(w)
+            for b in w[i + 1 :]
+            if b[0] - a[0] > 1e-6
+        ]
+        k = statistics.median(slopes)
+        third = max(len(w) // 3, 1)
+        first = statistics.median(px for _, px in w[:third])
+        last = statistics.median(px for _, px in w[-third:])
+        grew = last >= self.min_growth * first
+        return min(1.0 / k, TAU_MAX_S) if (k > 0 and grew) else -1.0
+
     def tracks(self, own: Own, intruder: Intruder, t: float) -> list[dict[str, float]]:
         """The tracks reported at t: the frame taken LATENCY_S ago, as the contract's Tk_."""
         m = self.measure(own, intruder, t)
         if m is None:
-            self._seen_since = self._first_px_ok = None
+            self._seen_since = None
+            self._sizes = []
         else:
             self._seen_since = t if self._seen_since is None else self._seen_since
-            if m["PX"] >= TAU_MIN_PX and self._first_px_ok is None:
-                self._first_px_ok = t
-        self._history.append((t, m, self._seen_since, self._first_px_ok))
+            self._sizes.append((t, m["PX"]))
+            self._sizes = [e for e in self._sizes if t - e[0] <= 2 * TAU_WINDOW_S]
+        self._history.append((t, m, self._seen_since))
         report = None
         while self._history and self._history[0][0] <= t - self.latency_s:
             report = self._history.popleft()
@@ -228,16 +259,10 @@ class Perception:
             self._history.appendleft(report)
         if report is None or report[1] is None:
             return []
-        t_frame, m, since, px_ok = report
+        t_frame, m, since = report
         if t_frame - since < CONFIRM_S:
             return []
-        if m["closing"] < CLOSING_MIN_MPS:
-            tau = -1.0
-        elif px_ok is None or t_frame - px_ok < TAU_MIN_S or t_frame - since < TAU_MIN_S:
-            tau = -2.0
-        else:
-            true_tau = m["dist"] / m["closing"]
-            tau = min(TAU_MAX_S, true_tau * (1.0 + self._rng.gauss(0.0, self.tau_noise)))
+        tau = self.tau(t_frame, since)
         return [
             {
                 "ID": float(self.track_id),

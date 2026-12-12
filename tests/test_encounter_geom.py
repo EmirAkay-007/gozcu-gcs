@@ -113,14 +113,15 @@ def test_a_head_on_aircraft_is_seen_first_at_its_detection_range_then_gets_a_tau
     assert seen_at == pytest.approx(detection_range("light aircraft") - 50.0 * 0.6, abs=10.0)
     taus = [(t, tr[0]["TAU"]) for t, tr in reports if tr]
     assert taus[0][1] == -2.0  # too small and too young for a τ
-    # τ comes 1.5 s after it reaches 10 px (gozcu-model's tau_min_px), not after first sight
-    ten_px = (3000.0 - Camera().f * 10.0 / 10.0) / 50.0
+    # τ comes once the growth over the window passes 10 %: about 10.7 s before the meeting
+    # (gozcu-model's Tracker with min_growth 1.10), long after it reached 10 px
+    meet = 3000.0 / 50.0
     first_tau = next(t for t, tau in taus if tau > 0)
-    assert first_tau == pytest.approx(ten_px + 1.5 + 0.25, abs=0.15)
+    assert meet - (first_tau - 0.25) == pytest.approx(10.7, abs=0.3)
     for t, tau in taus:
         if tau > 0:
-            true = (3000.0 - 50.0 * (t - 0.25)) / 50.0  # the frame is 0.25 s old
-            assert tau == pytest.approx(true, rel=0.45)  # 10 % noise, 4.5 sigma
+            true = meet - (t - 0.25)  # the frame is 0.25 s old
+            assert tau == pytest.approx(true + 0.75, abs=0.3)  # the window's slope: ~0.75 s high
 
 
 def test_a_small_drone_head_on_is_seen_late():
@@ -142,7 +143,19 @@ def test_an_intruder_flying_away_is_not_closing():
     o = own()
     away = Intruder("overtaking", 2, 3.0, 200.0, 0.0, 100.0, 30.0, 0.0, 0.0, 0.0)
     reports = straight_line(away, o, Perception(), 5.0)
-    assert {tr[0]["TAU"] for _, tr in reports if tr} == {-1.0}
+    young = {tr[0]["TAU"] for t, tr in reports if tr and t < 0.25 + 1.2}
+    old = {tr[0]["TAU"] for t, tr in reports if tr and t > 0.25 + 1.3}
+    assert young == {-2.0} and old == {-1.0}  # too young to tell, then shrinking: not closing
+
+
+def test_tau_follows_the_pipelines_growth_rule():
+    """With the pipeline's former 1.2 rule a τ only came ~5 s before the meeting."""
+    o = own()
+    intr = Intruder("head-on", 1, 10.0, 3000.0, 5.0, 100.0, -30.0, 0.0, 0.0, 0.0)
+    for growth, before in ((1.10, 10.7), (1.20, 5.2)):
+        reports = straight_line(intr, o, Perception(seed=0, min_growth=growth), 59.0)
+        first = next(t for t, tr in reports if tr and tr[0]["TAU"] > 0)
+        assert 60.0 - (first - 0.25) == pytest.approx(before, abs=0.4)
 
 
 def test_the_reported_angles_choose_the_right_manoeuvre():

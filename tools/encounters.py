@@ -35,7 +35,17 @@ import time
 from dataclasses import dataclass, field
 
 import avoid  # tools/avoid.py
-from encounter_geom import INTRUDERS, KINDS, Own, Perception, cpa, geo, local, make_intruder
+from encounter_geom import (
+    INTRUDERS,
+    KINDS,
+    MIN_GROWTH,
+    Own,
+    Perception,
+    cpa,
+    geo,
+    local,
+    make_intruder,
+)
 from pymavlink import mavutil
 
 mavlink = mavutil.mavlink
@@ -343,6 +353,7 @@ def fly_encounter(
     rng: random.Random,
     avoiding: bool,
     log,
+    min_growth: float = MIN_GROWTH,
 ) -> Result:
     own0 = link.own
     t0 = link.t
@@ -354,7 +365,7 @@ def fly_encounter(
     _, planned = cpa(dp0, dv0)
     r = Result(index, kind, name, planned)
     t_meet = t0 + T_CPA_S
-    perception = Perception(seed=index)
+    perception = Perception(seed=index, min_growth=min_growth)
     avoidance = None
     proposed = False
     prev = None
@@ -512,6 +523,12 @@ def main(argv: list[str] | None = None) -> int:
         default=avoid.CLEAR_HOLD_S,
         help="trial: seconds of no threat before the aircraft is given back",
     )
+    ap.add_argument(
+        "--min-growth",
+        type=float,
+        default=MIN_GROWTH,
+        help="trial: the pipeline's τ growth rule (gozcu-model Tracker.min_growth)",
+    )
     ap.add_argument("--out", default="results")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
@@ -535,12 +552,13 @@ def main(argv: list[str] | None = None) -> int:
         w.writeheader()
         for i, (kind, name) in enumerate(schedule(a.count), 1):
             wait_for_straight(link, legs, need)
-            r = fly_encounter(link, i, kind, name, rng, not a.no_avoid, log)
+            r = fly_encounter(link, i, kind, name, rng, not a.no_avoid, log, a.min_growth)
             results.append(r)
             w.writerow(row(r))
             f.flush()
     lines = [
-        f"turn {a.turn_deg:g} deg, given back {a.clear_hold:g} s after the threat has passed",
+        f"turn {a.turn_deg:g} deg, given back {a.clear_hold:g} s after the threat has passed, "
+        f"τ growth rule {a.min_growth:g}",
         *summary(results),
     ]
     print("\n" + "\n".join(lines))
