@@ -368,38 +368,50 @@ yapıldı (bölüm 9, 10).
 **Kaynaklar:** devir notundaki pin eşlemesi; `mcu/latency_test/latency_test.ino` (D8, D5);
 `docs/message_contract.md` (115200 baud gerekçesi).
 
-**Not:** Pin eşlemesi 12 Aralık'ta kesinleşti, LED'ler devrede bu pinlerde; `mcu/example.ino` da
-aynı eşlemeyi kullanıyor. Ana sketch'te teyidi arkadaş listesinde.
+**Not:** Pin eşlemesi 12 Aralık'ta kesinleşti, LED'ler devrede bu pinlerde; ana sketch
+(`gozcu_sketch_v2`) ve `mcu/example.ino` aynı eşlemeyi kullanıyor.
 
-**Doğrulanmalı:** USB-C hub ve kameranın model adları.
+**Doğrulanmalı:** kameranın model adı (testlerde laptop kamerası).
 
 
 ### Malzeme listesi (BOM)
 
-> **Yazılacak:** takımın aldığı malzeme listesinden. Her satır, prototipte gerçekten kullanılan bir
-> parça; model adı kesin. Ürün Robotistan kataloğunda varsa bağlantı Robotistan'ın ürün sayfası
-> (kılavuz kuralı). Aynı liste `edeler_bom.xlsx` olarak *Downloadable files*'a ve Robotistan
-> e-postasının ZIP'ine girer.
+Prototipte gerçekten kullanılan parçalar; yedek alınanlar ve kullanılmayanlar (QRE1113GR ve TCRT5000
+sensörleri) listede yok. UNO Q dışındaki parçalar yarışmanın Robotistan malzeme desteğiyle alındı; UNO Q
+yarışmanın gönderdiği kart. Aynı liste `docs/bom/edeler_bom.csv`'de; `edeler_bom.xlsx` olarak
+*Downloadable files*'a ve Robotistan e-postasının ZIP'ine girer.
 
-| Parça | Model | Adet | Görevi | Bağlantı |
-|---|---|---|---|---|
-| Arduino UNO Q 4 GB | (yazılacak) | 1 | MPU'da algı, MCU'da karar | (Robotistan) |
-| USB-C hub | (yazılacak) | 1 | (yazılacak) | |
-| LED | (yazılacak) | 5 | manevra ve ret göstergesi (D6–D10) | |
-| LED | (yazılacak) | 1 | güvenli mod (D5) | |
-| Direnç | (değer yazılacak) | (yazılacak) | LED akım sınırlama | |
-| Anahtar | (yazılacak) | 1 | ARM/INHIBIT (D3) | |
-| USB-TTL dönüştürücü | (yazılacak, 3,3 V) | 1 | MCU Serial1 ↔ bilgisayar | |
-| Breadboard, kablolar | (yazılacak) | | | |
+| Parça | Adet | Görevi | Bağlantı |
+|---|---|---|---|
+| Arduino® UNO™ Q - 4 GB | 1 | MPU'da algı, MCU'da karar | [Robotistan](https://www.robotistan.com/arduino-uno-q-4gb-en) |
+| Aluminyum Soğutucu Seti (Heat Sink) | 1 set | UNO Q'nun soğutması | [Robotistan](https://www.robotistan.com/aluminum-heat-sink-kit) |
+| Raspberry Pi 45W USB-C White Power Adapter | 1 | Kartın beslemesi (USB-C) | [Robotistan](https://www.robotistan.com/raspberry-pi-45w-usb-c-white-power-adapter-en) |
+| UGREEN 5'i 1 arada USB-C hub (4K HDMI) | 1 | Kartın USB ve HDMI bağlantıları | (Robotistan'da değil; model kodu yazılacak) |
+| 5 mm Kırmızı Led Paketi (10'lu) | 1 paket (6 LED) | Manevra ve ret (D6–D10), güvenli mod (D5) | [Robotistan](https://www.robotistan.com/5mm-red-led-package-10) |
+| 1/4 W 330 R Direnç Paketi (10'lu) | 1 paket (6 direnç) | LED akım sınırlama | [Robotistan](https://www.robotistan.com/14w-330r-resistor-package-10) |
+| IC150 4 Feet Medium Toggle Switch | 1 | ARM/INHIBIT (D3) | [Robotistan](https://www.robotistan.com/ic150-4-feet-medium-toggle-switch) |
+| Uçak Tipi Toggle Anahtar Emniyet Kapağı (Siyah) | 1 | ARM anahtarının kapağı | [Robotistan](https://www.robotistan.com/ucak-tipi-toggle-anahtar-emniyet-kapagi-siyah) |
+| USB 2.0 to TTL UART Module 6 Pin Converter - CP2102 | 1 | MCU Serial1 ↔ bilgisayar (mavlink-router) | [Robotistan](https://www.robotistan.com/usb-ttl-converter) |
+| Büyük Boy Breadboard - 830 Pin | 1 | Devre | [Robotistan](https://www.robotistan.com/breadboard-2) |
+| Jumper Kablo E-E (M-M) 65'li Karışık Paket | 1 paket | Breadboard bağlantıları | [Robotistan](https://www.robotistan.com/jumper-kablo-e-e-m-m-65li-karisik-paket) |
+| 40 Pin Ayrılabilen Dişi-Erkek F-M Jumper Kablo | 1 paket | Kart pinleri ↔ breadboard | [Robotistan](https://www.robotistan.com/40-pin-ayrilabilen-disi-erkek-f-m-jumper-kablo-100mm) |
+| Mini USB Güç Aktarım Kablo - 50 cm | 1 | (nerede kullanıldığı yazılacak) | [Robotistan](https://www.robotistan.com/mini-usb-cable-50cm) |
 
-**Hub'daki *Hardware & Tools*** (fiziksel araçlar; elektronik bileşen değil): kullanıldıysa
-multimetre, havya vb.; kullanılmadıysa "No tools used in this project".
+**Hub'daki *Hardware & Tools*** (fiziksel araçlar): USB Lojik Analizör - 24 MHz 8 Kanal
+([Robotistan](https://www.robotistan.com/usb-lojik-analizor-24-mhz-8-kanal)); UART ve GPIO sinyallerini doğrulamak için.
+
+> **Yayından önce:**
+> - Hangi jumper kabloların kullanıldığı (E-E ve/veya dişi-erkek) ve dişi-erkek kablonun uzunluğu
+>   (sipariş adı 100 mm'lik ürünle eşleşiyor).
+> - Mini USB kablo yalnız güç taşıyor (veri hattı yok); nerede kullanıldığı.
+> - UGREEN hub'ın model kodu.
+> - Ürün adları sipariş ekranındaki gibi; Hub'da Robotistan'ın İngilizce adları kullanılacak.
 
 ### Devre şeması
 
 > **Çizilecek:** bölüm başındaki pin tablosundan, Python `schemdraw` ile (SVG, PNG, PDF), kaynağı
-> repoda (`docs/devre/`). Direnç değerleri ve parça modelleri malzeme listesinden; çizim karttaki
-> kablolamayla karşılaştırılacak. Dosya `edeler_devre_semasi.pdf` olarak *Downloadable files*'a girer.
+> repoda (`docs/devre/`). Her LED 330 Ω dirençle; ARM anahtarı D3 ile GND arasında (`INPUT_PULLUP`).
+> Çizim karttaki kablolamayla karşılaştırılacak. Dosya `edeler_devre_semasi.pdf` olarak *Downloadable files*'a girer.
 
 ---
 
@@ -727,9 +739,9 @@ uçmadan önce zarfı yeniden denetliyor, anahtar INHIBIT'teyse operatörün ona
 **Kod:** gozcu-gcs `mcu/avoid.h`, `mcu/avoid.cpp`, `mcu/gozcu_link.h`, `mcu/example.ino`,
 `tools/avoid.py`, `docs/message_contract.md`.
 
-> **Yayından önce (arkadaş listesi):** öneri kuralının "karara bağlanmış kimlik" kısmı ve üç mod ana
-> sketch'te uygulanıyor; hangilerinin uygulandığı ve kimliğin nasıl tutulduğu doğrulanmalı.
-> Uygulanmayan mod metinde "tasarlandı" diye geçecek.
+> **Yayından önce:** öneri kuralının "karara bağlanmış kimlik" kısmı ve üç mod ana sketch'te
+> (bizim, `gozcu_sketch_v2`) uygulanıyor; sketch repoya eklenince metin onunla karşılaştırılacak.
+> Uygulanmayan bir mod olursa metinde "tasarlandı" diye geçecek.
 
 ---
 
@@ -1052,13 +1064,13 @@ bir ölçüm sketch'iyle gecikme ve güvenli mod (A1–A4), sonra ana sketch'le 
 Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim), ArduPilot SITL, mavlink-router, FastAPI.
 
 > **Yayından önce:**
-> - Ana sketch hiçbir repoda yok; arkadaştan gozcu-gcs `mcu/main/` altına eklemesi istenecek. Gelince
->   3. adım ona bağlanacak, MAVLink C kütüphanesinin App Lab'e nasıl eklendiği de yazılacak.
+> - Ana sketch (bizim, `gozcu_sketch_v2.zip`) henüz repoda yok; gozcu-gcs'e `mcu/sketch/` olarak
+>   eklenecek. Gelince 3. adım ona bağlanacak ve App Lab'e MAVLink kütüphanesinin (okalachev) nasıl
+>   eklendiği yazılacak.
 > - HITL'in tam mavlink-router yapılandırması (SITL ve yer istasyonu uç noktaları) ölçüm gününden
 >   sonra eklenecek.
-> - Üçüncü taraf bir pinout rehberine göre Serial1 (D0/D1) Zephyr'in konsol mesajlarını da taşıyor;
->   MAVLink hattında buna rastlanıp rastlanmadığı HITL'de kontrol edilmeli.
-> - USB-C hub'ın ve kameranın model adı.
+> - MCU resetlendiğinde Zephyr'in açılış mesajı Serial1'den de çıkıyor; mavlink-router bu gürültüyü
+>   atlayıp yeniden senkron oluyor (masada görüldü). Okuyucu için bir cümleyle eklenecek.
 
 ---
 
