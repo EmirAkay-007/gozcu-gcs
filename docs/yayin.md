@@ -11,7 +11,8 @@
 - **Her sayının kaynağı yazılır.** Kaynak bir dosya, bir betiğin çıktısı ya da ölçüm günü kodudur
   (`[A1]` … `[B4]`, bkz. `docs/olcum_gunu.md`). Kaynağı olmayan sayı metne girmez.
 - **Durum etiketleri:** `[KARTSIZ]` şimdi yazılabilir · `[ÖLÇÜM]` ölçüm gününü (17–18 Ara) bekler ·
-  `[KISMEN]` metni şimdi, sayıları/görselleri sonra.
+  `[KISMEN]` metni şimdi, sayıları/görselleri sonra · `[YAZILDI]` metin taslağı hazır; içinde kalan
+  `Yayından önce` notları kapanınca yayına girer.
 - **Dürüstlük kuralı:** tutmayan hedef (ör. ≥ 8 Hz) gizlenmez; ölçülen değer, nedeni ve ne
   yapılabileceği yazılır.
 
@@ -19,11 +20,11 @@
 |---|---|---|---|
 | 1 | Özet ve demo videosu | `[ÖLÇÜM]` | B1/B2 çekimleri, kurgu |
 | 2 | Problem | `[KARTSIZ]` | dış kaynak atıfları |
-| 3 | Mimari: "YZ önerir, MCU karar verir" | `[KARTSIZ]` | diyagramın görsel hali |
+| 3 | Mimari: "YZ önerir, MCU karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
 | 4 | Donanım ve devre şeması | `[KISMEN]` | fotoğraflar, şema, pinlerin ana sketch'le teyidi |
-| 5 | Algı hattı | `[KARTSIZ]` | — |
+| 5 | Algı hattı | `[YAZILDI]` | sky maskesi süresinin kaynağı |
 | 6 | Model ve performans | `[KISMEN]` | Dell'deki değerlendirme çıktıları |
-| 7 | MCU karar mantığı | `[KARTSIZ]` | modların ana sketch'teki durumu |
+| 7 | MCU karar mantığı | `[YAZILDI]` | modların ve kimlik kuralının ana sketch'teki durumu |
 | 8 | Test yöntemi (HITL) | `[KISMEN]` | HITL düzeninin fotoğrafı |
 | 9 | Sonuçlar ve hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
 | 10 | Sınırlamalar | `[KARTSIZ]` | ölçüm gününden gelecek yeni maddeler |
@@ -82,34 +83,92 @@ yeniden bakılacak). Bölüm 4'ün parça listesi *Devices & Components*'a, böl
 
 ---
 
-## 3. Mimari: "YZ önerir, MCU karar verir" `[KARTSIZ]`
+## 3. Mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" `[YAZILDI]`
 
-**Amaç:** Sistemin güvenlik fikrini tek diyagram ve kısa bir metinle anlatmak.
+Gözcü'nün güvenlik fikri tek cümleye sığıyor: gökyüzündeki nesneyi bulan yapay zekâ yanılabilir,
+bu yüzden uçağa komut veren parça o değildir. Arduino UNO Q'nun iki "beyni" bu ayrımı donanımın
+kendisinde kurmayı mümkün kılıyor.
 
-**İçerik notları**
-- İlke: run-time assurance / Simplex. Algı yanılabilir; MCU her öneriyi zarfa göre denetler ve
-  Gözcü'nün otopilota komut veren tek parçasıdır. YKİ yalnız raporlar ve ister, manevra göndermez.
-- Diyagram: Kamera → MPU (gökyüzü maskesi, adaylar, sınıflandırıcı, takip, τ) ⇄ Bridge ⇄ MCU
-  (öneri kuralı, zarf, iki watchdog, ARM/INHIBIT) ⇄ MAVLink (Serial1) ⇄ otopilot ⇄ YKİ.
-  Başlangıç: `README.md` "The Gözcü system" mermaid diyagramı; güncel hale getirilecek (Bridge
-  adları, watchdog süreleri, LED'ler).
-- **Bridge (MPU → MCU):** arduino-router, MessagePack-RPC, `/var/run/arduino-router.sock`, mesaj
-  en çok 256 bayt. Yalnız bildirim (cevap beklenmez): yavaş ya da olmayan bir MCU algıyı bekletmez.
-  Hepsi tam sayı; MessagePack float'ının `float`'a nasıl düştüğüne bağımlılık yok.
-  - `gozcu_hb`: 20 Hz kalp atışı, ayrı iş parçacığından.
-  - `gozcu_trk`: her karede en tehlikeli iz, 8 × int32 (kare, n, id, sınıf, az×100, el×100,
-    px×10, τ×100).
-- **İki watchdog:** MPU 150 ms susarsa ve algı sonucu 350 ms bayatlarsa güvenli mod (D5 yanar,
-  öneri yok). Taahhüt edilen hedefler 200 / 500 ms; MCU'nun eşikleri (150 / 350 ms) bunların altında.
-- **Kesin sıra:** `Bridge.begin()` mutex'leri her çağrıda yeniden kurduğu için yalnız bir kez ve
-  `Monitor.begin()`'den önce çağrılır (`gozcu_link::begin()`). Okuyucuya faydalı bir UNO Q tuzağı.
-- YKİ ile sözleşme: yalnız standart MAVLink (`NAMED_VALUE_*`, `STATUSTEXT`, `COMMAND_LONG/ACK`),
-  bileşen 191. Ayrıntı için bağlantı: `docs/message_contract.md`.
+- **MPU (Qualcomm QRB2210, Debian Linux, Python): algı.** Kameradan gelen her karede gökyüzünü
+  ayırır, küçük adayları bulur, bir sinir ağıyla sınıflandırır, onları izler ve her iz için
+  çarpışmaya kalan süreyi (τ) kestirir. Sonucu yalnızca **raporlar**; uçağa hiçbir şey söylemez.
+- **MCU (STM32U585, Zephyr üzerinde Arduino sketch'i): karar.** Raporu okur. Yaklaşan bir tehdit
+  varsa manevra önerir, öneriyi uçuş zarfına ve fiziksel ARM/INHIBIT anahtarına göre denetler,
+  uygunsa otopilota tek bir komut gönderir. Gözcü'de otopilotla konuşan tek parça budur.
 
-**Kaynaklar:** `README.md`, `docs/message_contract.md`, `mcu/gozcu_link.h`,
-gozcu-model `board/bridge_out.py`.
+Bu, havacılıkta *run-time assurance* ya da *Simplex mimarisi* diye bilinen yaklaşımın küçük bir
+örneği: davranışı tam doğrulanamayan karmaşık bileşen (öğrenen algı), basit ve denetlenebilir bir
+çekirdeğin (MCU'daki birkaç kural) arkasında durur. Algı ne kadar yanılırsa yanılsın uçağı uçuş
+zarfının dışına, asgari irtifanın altına ya da anahtar INHIBIT'teyken bir manevraya sokamaz.
 
-**Açık:** Hub mermaid'i işler mi, doğrulanmalı. İşlemiyorsa diyagram PNG/SVG olarak eklenir.
+```mermaid
+flowchart LR
+    CAM["Kamera<br/>(testte laptop kamerası,<br/>Wi-Fi üzerinden MJPEG, 10 fps)"] --> MPU
+    subgraph UNOQ["Arduino UNO Q"]
+        MPU["MPU · QRB2210 · Linux<br/>gökyüzü maskesi → adaylar →<br/>YOLO11n-cls → takip → τ"]
+        MCU["MCU · STM32U585<br/>öneri kuralı · uçuş zarfı ·<br/>iki watchdog · kaçınma"]
+        MPU -->|"Bridge<br/>gozcu_trk: her karede<br/>gozcu_hb: 20 Hz"| MCU
+    end
+    SW["ARM/INHIBIT<br/>anahtarı (D3)"] --> MCU
+    MCU --> LED["LED'ler<br/>D5–D10"]
+    MCU <-->|"MAVLink<br/>Serial1"| FC["Otopilot<br/>ArduPilot<br/>(testte SITL)"]
+    FC <-->|"telemetri"| GCS["Yer kontrol<br/>istasyonu"]
+```
+
+### MPU'dan MCU'ya: Bridge
+
+UNO Q'da iki işlemci, kartın kendi `arduino-router` servisi üzerinden MessagePack-RPC ile
+konuşur. Gözcü bunun yalnız tek yönlü **bildirimlerini** kullanır: bildirim cevap beklemez, böylece
+yavaş ya da hiç cevap vermeyen bir MCU algıyı asla bekletmez. MPU tarafında App Lab'in Python
+ortamı da gerekmez; `board/bridge_out.py` router'ın soketine doğrudan yazar.
+
+| Bildirim | Ne zaman | İçerik (hepsi `int32`) | MCU'da ne demek |
+|---|---|---|---|
+| `gozcu_hb` | 20 Hz, ayrı bir iş parçacığından | sayaç | "MPU yaşıyor" |
+| `gozcu_trk` | işlenen her karede | kare no, iz sayısı, en tehlikeli izin kimliği, sınıfı, AZ×100, EL×100, piksel boyu×10, τ×100 | "algı taze" ve tehdidin kendisi |
+
+Neden yalnız tam sayı: MessagePack'teki bir ondalıklı sayının MCU tarafında `float`'a nasıl
+düştüğüne bağımlı kalmamak için. Açılar yüzde bir dereceye, τ yüzde bir saniyeye yuvarlanıyor; bu
+çözünürlük kararlar için fazlasıyla yeterli. Mesajlar küçük: en uzun `gozcu_trk` 39 bayt, kalp
+atışı 17 bayt.
+
+MCU'da `mcu/gozcu_link.h` iki adı `Bridge.provide_safe()` ile kaydeder; işleyiciler `loop()`'un iki
+geçişi arasında çalışır, yani `loop()` okurken veri değişmez. Tek bir UNO Q tuzağı:
+`Bridge.begin()` her çağrıldığında mutex'lerini yeniden kurar. Bu yüzden yalnız bir kez ve
+`Monitor.begin()`'den önce çağrılmalı; `gozcu_link::begin()` bunu kendisi gözetiyor.
+
+### İki watchdog ve güvenli mod
+
+MCU, MPU'ya iki ayrı açıdan güvenmeyi bırakabilir:
+
+1. **MPU sustu:** 150 ms boyunca kalp atışı gelmezse (Linux dondu, süreç çöktü).
+2. **Algı bayat:** 350 ms boyunca iz raporu gelmezse (kamera dondu, yayın koptu; MPU yaşıyor ama
+   görmüyor).
+
+Hangisi olursa olsun MCU güvenli moda geçer: D5 LED'i yanar, yeni öneri yapılmaz. Taahhüt edilen
+hedefler 200 ms ve 500 ms; eşikler bilerek bunların altında seçildi ki MCU'nun fark etme süresi de
+hedefin içinde kalsın. Kalp atışı 50 ms'de bir geliyor, iz raporu kartta 100–170 ms'de bir; yani
+eşikler 3 kayıp kalp atışına ve 2–3 kayıp kareye karşılık geliyor. İki ayrı watchdog olmasının
+nedeni, ikinci durumun birincisinden ayırt edilememesi: kamera donduğunda MPU hâlâ kalp atışı
+gönderir.
+
+Güvenli moda kaçınmanın ortasında geçilirse uçak hemen geri çevrilmez: kaçınma, MCU'nun aldığı son
+τ dolana kadar sürer (bölüm 7). Algıyı kaybetmek, uçağı yeniden hedefin yoluna sokmamalı.
+
+### MCU'dan yere: standart MAVLink
+
+MCU, otopilotun bir seri portuna (Serial1, D0/D1, 115200 baud) bağlı bir MAVLink bileşeni olarak
+görünür (bileşen 191). Durumunu, önerilerini ve izleri yalnız standart mesajlarla bildirir
+(`NAMED_VALUE_INT/FLOAT`, `STATUSTEXT`, `HEARTBEAT`, `COMMAND_ACK`); özel bir MAVLink lehçesi
+derlemek gerekmez, MAVProxy ve QGroundControl da bunları olduğu gibi gösterir. Otopilot bu mesajları
+telemetri hattından yer istasyonuna iletir. Yer istasyonu **yalnızca raporlar ve sorar**: mod seçer,
+bekleyen bir öneriyi onaylar ya da reddeder, ama kaçınma manevrasını hiçbir zaman kendisi göndermez.
+İki taraf yazılı bir sözleşmeye göre geliştirildi:
+[docs/message_contract.md](message_contract.md).
+
+**Kod:** `mcu/gozcu_link.h`, `docs/message_contract.md` (gozcu-gcs); `board/bridge_out.py` (gozcu-model).
+
+> **Yayından önce:** Hub mermaid'i işlemiyorsa diyagram PNG/SVG olarak eklenecek (doğrulanmalı).
 
 ---
 
@@ -148,41 +207,137 @@ aynı eşlemeyi kullanıyor. Ana sketch'te teyidi arkadaş listesinde.
 
 ---
 
-## 5. Algı hattı `[KARTSIZ]`
+## 5. Algı hattı `[YAZILDI]`
 
-**Amaç:** Her aşamanın ne yaptığı ve **neden öyle** olduğu; okuyucu kendi verisine uyarlayabilsin.
+Zorluk şu: çarpışma için zaman varken hedef uzaktadır, yani görüntüde birkaç piksel. 1280×720'lik
+bir kareyi tam kare çalışan bir dedektöre vermek için küçültmek gerekir; 640 piksele küçültmek 4
+piksellik bir hedefi 2 piksele indirir. Gözcü bu yüzden işi ikiye bölüyor: ucuz klasik görüntü
+işleme tam çözünürlükte **nerede bakılacağını** buluyor, sinir ağı yalnız o küçük parçalara
+**ne olduğunu** soruyor. Her karede sırayla:
 
-**İçerik notları** (sıra `gozcu/pipeline.py` ile aynı)
-1. **Gökyüzü maskesi** (`gozcu/sky.py`): gri kare ~160 px'e küçültülür; yer = Otsu altı ve dokulu
-   ya da çok dokulu; gökyüzü = üst kenara bağlı yer-olmayan bölge; delikler doldurulur, maske
-   biraz genişletilir. Neden: telefon kliplerinde en kontrastlı adaylar bina/ağaç/ufuktan geliyor,
-   gerçek martıyı listeden itiyordu. Renk kullanılmaz (kapalı havada gök gri). Laptopta ~1,6 ms
-   (1280×720).
-2. **Adaylar** (`gozcu/candidates.py`): top-hat / black-hat, yarım çözünürlükte, en çok 8.
-   Neden 8: kart hızı (bölüm 6). Bedeli: 2–4 px kuşlar kaybolabiliyor (bölüm 6, 10).
-3. **Kırpıntı** (`gozcu/crop.py`): pencere clamp(4 × nesne, 32, 256) px, tam çözünürlükten, 128×128
-   gri. Eğitimde ve kartta **aynı fonksiyon**: eğitim/çalışma farkı yok.
-4. **Sınıflandırıcı** (`gozcu/classify.py`): YOLO11n-cls, 96 px, LiteRT FP32, batch 8; 4 sınıf.
-   96 px'e küçültme Pillow bilinear ile: Ultralytics'in eğitimdeki dönüşümüyle piksel piksel aynı;
-   OpenCV ile küçültmek test kırpıntılarında tahminlerin %1,4'ünü değiştiriyordu.
-5. **Takip** (`gozcu/track.py`): açı uzayında sabit hızlı Kalman; Mahalanobis kapısı (%99);
-   yeni iz yalnız p_hedef ≥ 0,9 tespitten doğar, ≥ 0,5 ile sürer; 3 karenin 2'sinde görülünce
-   onay, 3 kayıpta silme. Dar ilk kapının gerekçesi: çarpışma rotasındaki hedefin açısal hızı ~0.
-6. **τ** (`Tracker.tau`): son 1,5 s'de ölçeğin (√alan) ln'i üzerinde Theil-Sen eğimi; ancak
-   pencerenin son üçte birinin medyanı ilk üçte birinkinin ≥ 1,10 katıysa raporlanır. Sabit hızla
-   yaklaşan hedefte τ gerçek τ ≈ 10,7 s'de görünmeye başlar ve ~0,7 s yüksek çıkar (eğim pencerenin
-   ortalaması). Özel değerler: −1 yaklaşmıyor, −2 bilinmiyor (< ~1,2 s, < 6 nokta, medyan < 10 px).
-   1,20 → 1,10 değişikliğinin hikâyesi kısa bir kutu olabilir: 1,20'de τ ancak ~5 s kala geliyordu,
-   MCU'nun τ ≤ 10 s öneri kuralına yetmiyordu (gozcu-model `4323537`).
-- **Canlı kaynak:** yalnız en yeni kare işlenir (gecikme kuyrukta birikmez); kaynak koparsa 0,5 s
-  aralıkla yeniden bağlanılır ve bu sürede çıktı olmadığından MCU güvenli moda geçer (tasarım gereği).
-- **Laptop MJPEG yayını:** `select=…gte(t-prev_selected_t,0.099)` + `-fps_mode vfr`; `-r 10`'un
-  bağlanma anında kopya karelerle doldurma sorunu (gozcu-model `board/README.md`).
+| # | Aşama | Kod | Ne yapar |
+|---|---|---|---|
+| 1 | Gökyüzü maskesi | `gozcu/sky.py` | Adayları ufkun üstüyle sınırlar |
+| 2 | Adaylar | `gozcu/candidates.py`, `gozcu/pipeline.py` | Gökte küçük, kontrastlı lekeleri bulur; en çok 8 |
+| 3 | Kırpıntı | `gozcu/crop.py` | Her adayın çevresini tam çözünürlükten keser |
+| 4 | Sınıflandırıcı | `gozcu/classify.py` | dron / kuş / hava aracı / arka plan |
+| 5 | Takip ve τ | `gozcu/track.py` | Kareler arasında kimlik, açı, çarpışmaya kalan süre |
 
-**Kaynaklar:** gozcu-model `gozcu/*.py` docstring'leri, `board/README.md`, `board/perception.py`.
+Bütün hat renk değil gri ton kullanıyor: kapalı havada gök mavi değil gri, renk güvenilir bir
+ipucu değil. Aynı kod hem laptopta (eğitim ve değerlendirme) hem kartta çalışıyor; değişen yalnız
+sınıflandırıcının çalıştırıcısı. Eğitimdeki ve karttaki girdi böylece birebir aynı kalıyor.
 
-**Not:** `Tk_RATE` v1'de ham açısal hızdır (Kalman'ın açı hızlarının büyüklüğü), uçağın kendi
-dönüşü çıkarılmaz; Bridge onu MCU'ya taşımaz, karar τ'ya dayanır. Sözleşme ve README bunu yazıyor.
+### 1. Gökyüzü maskesi
+
+İlk telefon çekimlerinde (İstanbul, 11 Aralık) en kontrastlı noktaların çoğu binalardan, ağaçlardan
+ve ufuk çizgisinden geliyordu. Bunlar hem yanlış alarm üretiyor hem de aday listesini doldurup
+gökteki gerçek bir martının sınıflandırıcıya hiç ulaşmamasına yol açıyordu. Maske bunu ucuza çözüyor:
+
+1. Kare ~160 piksel genişliğe küçültülür; bu ölçekte nokta hedefler kaybolur, maskeyi bozamaz.
+2. "Yer", Otsu eşiğinin altında kalan **ve** dokulu bölgeler ile çok dokulu bölgelerdir (5×5'lik
+   yerel standart sapmayla). İkinci koşul parlak bina cephelerini yakalar.
+3. "Gökyüzü", yer olmayan ve görüntünün **üst kenarına bağlı** bölgedir. Yerdeki parlak bir duvar
+   üst kenara bağlanamadığı için gökyüzü sayılmaz.
+4. Gökyüzünün içinde kalan delikler (bulut kenarları) gökyüzüne katılır; maske, ufkun hemen
+   üstündeki bir hedef kesilmesin diye biraz genişletilir.
+
+1280×720'lik karede ~1,6 ms sürüyor. Bedeli de var: ufkun altında, yer zemininde uçan
+hedefler aranmıyor; maske düz uçuşu ve ileri bakan kamerayı varsayıyor (bölüm 10).
+
+### 2. Adaylar
+
+Morfolojik *top-hat* gökten açık, *black-hat* gökten koyu küçük lekeleri öne çıkarıyor (açık renkli
+bir dron, koyu bir kuş). Eşik sabit değil: yanıt haritasının yalnız gökyüzü piksellerinden
+hesaplanan medyanı + 6 × (ölçeklenmiş) mutlak sapma, en az 12. Yerdeki dokunun yüksek yanıtı eşiği
+yukarı itip gökteki küçük hedefleri bastırmasın diye. Kalan bağlı bileşenler yanıt gücüne göre
+sıralanıyor; büyük olanlar (ufuk çizgisi, ağaç sırası, direk) nokta hedef olmadığı için atılıyor.
+
+Kartta iki hız ayarı yapıldı (12 Aralık ölçümü, bölüm 6):
+
+- **Yarım çözünürlük:** adaylar yarım boyutlu karede, yarıya inmiş çekirdeklerle aranıyor. Aynı
+  piksel boyundaki hedefler yakalanıyor, aday üretimi ~3 kat hızlanıyor. Kırpıntılar yine tam
+  kareden alındığı için sınıflandırıcının gördüğü değişmiyor.
+- **En çok 8 aday:** sınıflandırıcı 8'lik sabit bir batch'le çalışıyor; 8 aday karede tam bir
+  çağrı demek.
+
+İkisinin birlikte bedeli: eski ayara (64 aday, tam çözünürlük) göre 2–4 piksellik kuşlar
+kaybolabiliyor ve martı izleri parçalanabiliyor; kaybolan izlerin çoğu ise bulut ve çatı kaynaklı
+yanlış alarm (bölüm 6, 10).
+
+### 3. Kırpıntı
+
+Her adayın çevresinden kare bir pencere kesiliyor: kenarı nesnenin 4 katı, ama en az 32 en çok 256
+piksel. Böylece 5 piksellik bir kuşun da çevresinden bağlam kalıyor, yakındaki bir helikopter
+gereksiz büyümüyor. Pencere karenin dışına taşarsa dolgu yapılmıyor, pencere içeri kaydırılıyor:
+kenar piksellerini çoğaltmak yalnız kenardaki adaylarda görülen yapay bir desen üretirdi, model bunu
+sınıf ipucu sanabilirdi. Sonuç 128×128 gri bir kırpıntı. Eğitim veri seti de **aynı fonksiyonla**
+üretildi.
+
+### 4. Sınıflandırıcı
+
+YOLO11n-cls, 96×96 girişle, 4 sınıf: dron, kuş, hava aracı (uçak ve helikopter) ve arka plan (aday
+üreticinin yanlış alarmları). Kartta LiteRT ile FP32 çalışıyor; INT8 dron recall'unu düşürdüğü için
+elendi (bölüm 6). Küçük ama önemli bir ayrıntı: 128'den 96'ya küçültme eğitimdeki dönüşümle piksel
+piksel aynı olsun diye Pillow'un bilinear yöntemiyle yapılıyor. OpenCV ile küçültmek küçük farklar
+doğuruyor ve test kırpıntılarında tahminlerin %1,4'ünü değiştiriyordu.
+
+### 5. Takip ve τ
+
+Tek karelik işaretlerin çoğu bulut boşluğu ya da silüet; gerçek hedef ardışık karelerde görünür.
+Takipçi, tespitleri kimlikli izlere çeviriyor:
+
+- **Açı uzayında Kalman:** her tespit pikselden kamera açılarına (AZ, EL) çevriliyor; durum açı ve
+  açısal hız. Eşleştirme Mahalanobis uzaklığıyla, %99'luk kapıyla; boyutu iki kattan fazla değişen
+  bir tespit aynı ize bağlanmıyor.
+- **Doğum ve onay:** yeni iz yalnız sınıflandırıcının "hedef" olasılığı ≥ 0,9 olan bir tespitten
+  doğuyor, var olan iz ≥ 0,5 ile sürüyor. Son 3 karenin 2'sinde görülen iz onaylanıyor, arka arkaya
+  3 karede görülmeyen siliniyor. Yeni izin kapısı bilerek dar: çarpışma rotasındaki bir hedefin
+  görüntüdeki açısal hızı ~0'dır, görüntüde hızla kayan bir hedef tehdit değildir.
+- **Sınıf:** iz boyunca sınıf olasılıklarının ortalaması.
+
+**τ, çarpışmaya kalan süre**, hedefin görüntüde ne hızla büyüdüğünden geliyor. Sabit hızla yaklaşan
+bir nesnenin görünür boyu s ise τ = 1 / (d ln s / dt). Formül basit, gürültüsü değil: telefon
+kliplerindeki ilk sürüm, yaklaşan hiçbir şey yokken karelerin %25–84'ünde τ < 15 s üretiyordu;
+7 ile 8 piksel arasındaki tek bir piksellik oynama %14 "büyüme" demekti. Bu yüzden:
+
+- Boy, lekenin alanının karekökü (tam sayı genişlikten daha pürüzsüz).
+- Eğim son 1,5 saniyedeki tüm nokta çiftlerinin eğimlerinin medyanı (*Theil-Sen*): lekelerin
+  birleşip ayrılmasından doğan sıçramalara dayanıklı.
+- τ ancak pencerenin son üçte birindeki boy, ilk üçte birdekinin en az %10 fazlasıysa raporlanıyor.
+- İz 1,2 saniyeden kısa, 6'dan az ölçüm içeriyor ya da hedef 10 pikselden küçükse τ "bilinmiyor"
+  (−2); büyümüyorsa "yaklaşmıyor" (−1). MCU yalnız pozitif τ'ya bakıyor.
+
+%10'luk eşik bir deneyimin sonucu. Başta %20'ydi; sabit hızla yaklaşan bir hedefte τ ancak gerçek
+τ ~5 s'ye inince görünüyordu, MCU'nun "τ ≤ 10 s'de öner" kuralı fiilen 5 saniyeye düşüyordu.
+Karşılaşma kampanyasında bu, kafa kafaya gelen hafif uçakta 6 karşılaşmanın 6'sında yakın geçiş
+(NMAC) demekti. %10'la τ, gerçek τ ≈ 10,7 s iken görünmeye başlıyor; aynı karşılaşmalarda NMAC 0/6
+(bölüm 9). Bilinen kusuru: eğim pencerenin ortalaması olduğu için τ ~0,7 s yüksek çıkıyor.
+
+İzler tehlikeye göre sıralanıyor: önce yaklaşanlar (τ küçükten büyüğe), sonra açısal hızı küçük
+olanlar (kerterizi sabit), sonra büyükler. Bridge MCU'ya yalnız en tehlikeli izi taşıyor; algının
+kendi JSON çıktısında (kayıt ve hata ayıklama için) en tehlikeli 3 iz var.
+
+### Canlı görüntü
+
+Kartın kamera girişi bu sürümde laptop kamerasının Wi-Fi üzerinden yayınıdır (10 fps MJPEG,
+`board/README.md`). Laptop kamerası 720p'yi yalnız 30 fps veriyor, kart ise saniyede ~10 kare
+çözebiliyor; kareler bu yüzden laptopta seçiliyor. Bunun bir tuzağı var: ffmpeg'in `-r 10`
+seçeneği, istemci bağlanana kadar biriken zaman boşluğunu kopya karelerle dolduruyordu (30 s
+beklemede ~300 kopya). Bunun yerine kareler en az 0,099 s arayla `select` filtresiyle seçiliyor ve
+`-fps_mode vfr` ile boşluk doldurulmuyor.
+
+Kartta algı yalnız **en yeni** kareyi işliyor; yetişemediği kareleri atıyor, gecikme kuyrukta
+birikmiyor. Yayın koparsa program kapanmıyor: 0,5 s arayla yeniden bağlanıyor, eski izleri siliyor.
+Bu sürede rapor çıkmadığı için MCU tasarım gereği güvenli moda geçiyor.
+
+`Tk_RATE` (görüntüdeki açısal hız) yer istasyonuna raporlanıyor ama v1'de uçağın kendi dönüşü
+ondan çıkarılmıyor; Bridge onu MCU'ya taşımıyor, karar τ'ya dayanıyor. Bu, otopilotun yönelim
+verisiyle v2'ye bırakıldı.
+
+**Kod:** gozcu-model `gozcu/`, `board/perception.py`, `board/README.md`.
+
+> **Yayından önce:** gökyüzü maskesinin ~1,6 ms'si gozcu-model README'sinden; hangi makinede
+> ölçüldüğü doğrulanmalı (laptop mu, kart mı).
 
 ---
 
@@ -232,37 +387,112 @@ dönüşü çıkarılmaz; Bridge onu MCU'ya taşımaz, karar τ'ya dayanır. Sö
 
 ---
 
-## 7. MCU karar mantığı `[KARTSIZ]`
+## 7. MCU karar mantığı `[YAZILDI]`
 
-**Amaç:** Güvenliğin nerede ve nasıl sağlandığı; okuyucu kodu açmadan kuralları görsün.
+MCU'nun işi algının raporunu güvenli bir eyleme çevirmek, ya da çevirmemek. Kurallar bilerek az ve
+basit: her biri bir cümleyle söylenebiliyor ve bilgisayarda test edilebiliyor.
 
-**İçerik notları**
-- **Öneri kuralı:** iz yaklaşıyorsa (τ > 0) ve τ ≤ 10 s ise öneri. Karara bağlanmış iz kimliği bir
-  daha öneri almaz; kaçınma sürerken ya da güvenli modda yeni öneri verilmez. τ = −1/−2 asla öneri
-  doğurmaz.
-- **Manevra seçimi** (`avoid.h`): hedef belirgin yukarıdaysa alçal, aşağıdaysa tırman
-  (|EL|, |AZ|'den en az 3° büyükse); neredeyse tam karşıdan (|AZ| ≤ 5°) sağa dön (karşılaşan
-  uçakların kuralı); değilse hedeften uzağa dön.
-- **Zarf dışı ret (G_WHY):** anahtar INHIBIT → ret; yatış > 45° ya da yunuslama > 25° → zarf dışı;
-  alçalış 30 m'nin altına indirecekse → asgari irtifa; hava hızı < 12 m/s iken tırmanış → hız.
-- **Kaçınma:** `MAV_CMD_DO_REPOSITION` (GUIDED'a geçirir), 400 m ileride 60° yana ya da ±40 m;
-  80 m bekleme yarıçapı; cevap gelmezse 1 s arayla en çok 3 deneme.
-- **Bitiş kuralı (tek çıkış):** max(son tehdit, son görülme + son τ) + 1 s'de eski moda (AUTO)
-  dönüş; en çok 20 s. Neden: dönüş hedefi kameradan erken çıkarıyor; iz kaybolunca bırakmak uçağı
-  CPA'dan ~7 s önce geri veriyor, AUTO onu hedefe doğru çeviriyordu (`docs/message_contract.md`).
-  Mod arada GUIDED'dan çıkarsa pilot devralmıştır: MCU hiçbir şey göndermez.
-- **Modlar:** WARN (yalnız uyar), CONFIRM (operatör YKİ'den onaylar, süre dolunca düşer), AUTO.
-- **Güvenli mod:** iki watchdog (bölüm 3); D5 yanar; öneri ve kaçınma başlatılmaz.
-- **Gömülü uygunluk:** `avoid.cpp` Cortex-M33 için 844 bayt (`-Os`), yalnız `sinf/cosf/lroundf`,
-  heap yok, double yok.
-- **Python ↔ C++ eşliği:** `tests/test_avoid_cpp.py` 3000 rastgele durumda manevra/ret/nokta
-  (~2 cm içinde) ve 300 koşuda akışın aynı adımda bittiğini denetler.
+### Ne zaman öneri
 
-**Kaynaklar:** `mcu/avoid.h`, `mcu/avoid.cpp`, `tools/avoid.py`, `mcu/README.md`,
-`docs/message_contract.md`.
+Bir öneri için üçü birden gerekiyor:
 
-**Doğrulanmalı:** WARN/CONFIRM/AUTO'nun ana sketch'te hangi ölçüde uygulandığı (sözleşmede üçü de
-var; `example.ino` AUTO yolunu gösteriyor). Ana sketch'te olmayan mod metinde "tasarlandı" diye geçer.
+1. MPU yaşıyor ve algı taze (iki watchdog da sessiz, bölüm 3),
+2. en tehlikeli iz **yaklaşıyor** (τ > 0; "bilinmiyor" ve "yaklaşmıyor" asla öneri doğurmaz),
+3. **τ ≤ 10 s**.
+
+Aynı tehdit için iki kez öneri yapılmıyor: karara bağlanmış bir iz kimliği bir daha öneri almıyor.
+Kaçınma sürerken ya da güvenli moddayken de yeni öneri yok.
+
+τ'nun bu sınırda hazır olmasının neden önemli olduğu karşılaşma kampanyasında görüldü: kafa kafaya
+gelen hafif uçakta öneri çarpışmadan 5 s önce geldiğinde 6 karşılaşmanın 6'sı yakın geçiş (NMAC)
+oldu, 9 s önce geldiğinde hiçbiri (bölüm 5, 9).
+
+### Hangi manevra
+
+Manevra en tehlikeli izin kameradaki açısından seçiliyor:
+
+- Hedef **belirgin biçimde yukarıda ya da aşağıdaysa** (|EL|, |AZ|'den en az 3° büyük ve 5°'den
+  fazla): yukarıdakinden **alçal**, aşağıdakinden **tırman**.
+- **Neredeyse tam karşıdaysa** (|AZ| ≤ 5°): **sağa dön**, karşılaşan uçakların kuralı gibi.
+- Değilse **hedeften uzağa dön**: soldakinden sağa, sağdakinden sola.
+
+### Uçuş zarfı: öneri hangi durumda reddedilir
+
+Her öneri, uçulmadan önce sırayla bu denetimlerden geçiyor. İlk takılan neden yer istasyonuna
+`G_WHY` olarak bildiriliyor ve ortadaki LED (D8) yanıyor:
+
+| Sıra | Koşul | Neden (`G_WHY`) |
+|---|---|---|
+| 1 | ARM/INHIBIT anahtarı INHIBIT'te | anahtar (4) |
+| 2 | Yatış > 45° ya da yunuslama > 25° | uçuş zarfı dışı (1) |
+| 3 | Alçalma, uçağı eve göre 30 m'nin altına indirecek | asgari irtifa (2) |
+| 4 | Tırmanış, hava hızı 12 m/s'nin altındayken | hız sınırı, tutunma kaybı riski (3) |
+
+Bu kurallar SITL'de gerçek otopilotla da görüldü (12 Aralık). Uçak 60 m'deyken yukarıdan gelen
+tehdit için alçalma asgari irtifa nedeniyle reddedildi (60 − 40 = 20 m). Kare görevin köşesinde,
+uçak 45°'den fazla yatmışken gelen bir öneri de zarf dışı diye reddedildi. Bu ikincisi
+planlanmamıştı ama tam olarak olması gereken buydu.
+
+### Kaçınma nasıl uçuluyor
+
+MCU otopilota tek bir komut gönderiyor: `MAV_CMD_DO_REPOSITION`. Komut, uçağı GUIDED moda geçirip
+bir noktaya yöneltiyor. Nokta uçaktan 400 m ileride: dönüşte rotanın 60° sağında ya da solunda,
+dikey manevrada tam önde 40 m yukarıda ya da aşağıda. Uçak noktaya varırsa 80 m yarıçapla bekliyor.
+Komut bir kez gidiyor ve yalnız otopilot 1 s içinde cevap vermezse tekrarlanıyor (toplam 3 deneme).
+Her tekrar ArduPlane'in yolunu baştan çizdiği için gereksiz tekrar istenmiyor.
+
+Bu sırada LED'ler manevranın yöneldiği kenarı gösteriyor: tırmanışta üst iki köşe (D6+D7),
+alçalışta alt iki köşe (D9+D10), sola dönüşte sol iki köşe (D6+D9), sağa dönüşte sağ iki köşe
+(D7+D10).
+
+### Ne zaman bitiyor
+
+Kaçınmanın tek bir çıkışı var:
+
+- **Tehdit geçtikten 1 s sonra** uçak önceki moduna (görevdeyse AUTO'ya) geri veriliyor. "Tehdit
+  geçti" demek, yaklaşan iz kalmadı **ve** son görülen τ doldu demek: son görülme anı + son τ.
+- **En geç 20 s sonra**, ne olursa olsun.
+- **Pilot devralırsa** (mod GUIDED'dan başka bir moda geçerse) MCU hiçbir şey göndermiyor; uçak
+  pilotta.
+
+"Tehdit geçti"nin neden iz kaybolunca değil τ dolunca dendiği kampanyada ortaya çıktı. Dönüş, hedefi
+kısa sürede kameranın görüş alanından çıkarıyor. İz kaybolunca bırakmak, uçağı en yakın geçişten
+~7 s önce geri veriyordu ve AUTO onu yeniden hedefe doğru çeviriyordu. τ'yu beklemek uçağı en yakın
+geçişten 1–2 s sonra geri veriyor; bedeli, rotadan biraz daha fazla sapmak. Aynı kural algı kaybında
+da işe yarıyor: kaçınma ortasında MPU susarsa kaçınma son τ dolana kadar sürüyor.
+
+### Modlar
+
+| Mod | Ne olur |
+|---|---|
+| WARN | Yalnız uyarır ve kaydeder; öneri yok |
+| CONFIRM | Öneri yapar, operatör yer istasyonundan süre dolmadan onaylarsa uçar |
+| AUTO | Öneriyi hemen kendisi karara bağlar; zarf uygunsa uçar |
+
+Operatörün kararı öneri kimliğini taşıyor (`G_PROP`), bu yüzden geç gelen bir tıklama başka bir
+öneriyi onaylayamaz. Zarf denetimi ve fiziksel anahtar operatörün de önünde: MCU onaylanan öneriyi
+uçmadan önce zarfı yeniden denetliyor, anahtar INHIBIT'teyse operatörün onayını da reddediyor.
+
+### Gömülü uygunluk ve testler
+
+- `mcu/avoid.cpp` Cortex-M33 için `-Os` ile 844 bayt kod. Yığın (heap) kullanmıyor, double
+  kullanmıyor (STM32U585'te tek duyarlıklı FPU var); konumlar GPS'in verdiği gibi derece × 10⁷ tam
+  sayıda kalıyor, yalnız kaçınma noktasının uzaklığı float'la hesaplanıyor.
+- Aynı mantığın Python ikizi (`tools/avoid.py`) SITL'de uçuruldu; `tests/test_avoid_cpp.py` C++'ı
+  onunla karşılaştırıyor: manevra seçimi bir açı ızgarasında, ret nedenleri ve kaçınma noktası
+  3000'er rastgele durumda (nokta ~2 cm içinde), akış (bitiş, τ bekleme, 20 s, pilotun devralması,
+  cevapsız komut) 300 rastgele koşuda aynı adımda bitiyor.
+- `tests/test_gozcu_link.py` iki watchdog'u sınırlarında deniyor (149/150 ms, 349/350 ms), `millis()`
+  sayacı taşarken de.
+- `mcu/host/`, C++ kodunu olduğu gibi bilgisayarda derleyip SITL'deki otopilotu MCU'nun portundan
+  uçuruyor; yukarıdaki SITL gözlemleri bununla yapıldı.
+
+**Kod:** gozcu-gcs `mcu/avoid.h`, `mcu/avoid.cpp`, `mcu/gozcu_link.h`, `mcu/example.ino`,
+`tools/avoid.py`, `docs/message_contract.md`.
+
+> **Yayından önce (arkadaş listesi):** öneri kuralının "karara bağlanmış kimlik" kısmı ve üç mod ana
+> sketch'te uygulanıyor; hangilerinin uygulandığı ve kimliğin nasıl tutulduğu doğrulanmalı.
+> Uygulanmayan mod metinde "tasarlandı" diye geçecek.
 
 ---
 
