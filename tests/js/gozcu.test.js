@@ -76,6 +76,14 @@ test("a track row shows every value, a dash where one is missing", () => {
   assert.deepEqual(trackCells(empty), ["—", "—", "—", "—/—", "—", "—", "—"]);
 });
 
+test("τ shows a number when closing, ? when unknown and a dash when not closing", () => {
+  const base = { id: 3, class: "drone", conf: 0.9, az: 1, el: 1, rate: 0, px: 9 };
+  const row = (tau, tau_state) => trackCells({ ...base, tau, tau_state })[6];
+  assert.equal(row(9.14, "closing"), "9.1");
+  assert.equal(row(null, "unknown"), "?");
+  assert.equal(row(null, "not closing"), "—");
+});
+
 function situation({ present = true, command = null, id = 7, decision = "WAITING", left = 4000, running = 1 } = {}) {
   return {
     present,
@@ -136,6 +144,8 @@ test("a mark says which track it is, and which one the threat is about", () => {
   const track = { id: 3, class: "drone", tau: 9.14 };
   assert.equal(trackLabel(track, true), "TGT 3 drone τ 9.1");
   assert.equal(trackLabel({ id: 5, class: "bird", tau: null }, false), "5 bird");
+  assert.equal(trackLabel({ id: 5, class: "bird", tau: null, tau_state: "not closing" }, false), "5 bird");
+  assert.equal(trackLabel({ id: 6, class: "drone", tau: null, tau_state: "unknown" }, false), "6 drone τ ?");
 });
 
 test("only fresh tracks of a Gözcü that is heard are marked", () => {

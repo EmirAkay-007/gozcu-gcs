@@ -80,6 +80,34 @@ def test_a_track_frame_is_shown_only_once_closed(heard):
     assert track["class"] == "drone"
     assert track["az"] == pytest.approx(10.0)
     assert track["tau"] is None  # -1: not closing
+    assert track["tau_state"] == "not closing"
+
+
+@pytest.mark.parametrize(
+    ("tau", "shown", "tau_state"),
+    [
+        (8.5, 8.5, "closing"),
+        (0.0, 0.0, "closing"),
+        (-1.0, None, "not closing"),
+        (-2.0, None, "unknown"),
+        (-7.0, None, "unknown"),
+    ],
+)
+def test_tau_says_closing_not_closing_or_unknown(heard, tau, shown, tau_state):
+    gozcu, _, state = heard
+    gozcu.track(1, 2000, 4, tau=tau)
+    gozcu.ints(2000, G_NTRK=1)
+    (track,) = state.snapshot(gozcu.now)["tracks"]["items"]
+    assert track["tau"] == (pytest.approx(shown) if shown is not None else None)
+    assert track["tau_state"] == tau_state
+
+
+def test_a_track_without_tau_is_unknown(heard):
+    gozcu, _, state = heard
+    gozcu.ints(2000, T1_ID=7)
+    gozcu.ints(2000, G_NTRK=1)
+    (track,) = state.snapshot(gozcu.now)["tracks"]["items"]
+    assert (track["tau"], track["tau_state"]) == (None, "unknown")
 
 
 def test_status_values_between_track_values_do_not_break_a_frame(heard):

@@ -56,13 +56,16 @@ export function trackCells(track) {
     `${signed(track.az)}/${signed(track.el)}`,
     fixed(track.rate, 1),
     fixed(track.px, 0),
-    fixed(track.tau, 1),
+    track.tau === null && track.tau_state === "unknown" ? "?" : fixed(track.tau, 1),
   ];
 }
 
-/** The words next to a track's mark on the picture or the map, e.g. "TGT 3 drone τ 9.1". */
+/** The words next to a track's mark on the picture or the map, e.g. "TGT 3 drone τ 9.1";
+ * "τ ?" while Gözcü cannot yet tell whether the track is closing. */
 export function trackLabel(track, isTarget) {
-  const tau = track.tau === null ? "" : ` τ ${track.tau.toFixed(1)}`;
+  let tau = "";
+  if (track.tau !== null) tau = ` τ ${track.tau.toFixed(1)}`;
+  else if (track.tau_state === "unknown") tau = " τ ?";
   return `${isTarget ? "TGT " : ""}${track.id ?? "?"} ${track.class ?? ""}${tau}`.trim();
 }
 

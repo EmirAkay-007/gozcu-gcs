@@ -97,13 +97,21 @@ disappears.
 | `Tk_EL` | FLOAT | Elevation in the camera image, degrees, + above the optical axis | |
 | `Tk_RATE` | FLOAT | Bearing rate, deg/s, after removing the vehicle's own rotation | |
 | `Tk_PX` | FLOAT | Apparent size: the longer side of the box, pixels | |
-| `Tk_TAU` | FLOAT | Time to collision, s; `-1` when not closing | |
+| `Tk_TAU` | FLOAT | Time to collision, s; `-1` when not closing, `-2` when unknown | *v1* |
 | `G_NTRK` | INT | Number of tracks in this frame (0…3); sent last | *v1* |
 
 `Tk_AZ` and `Tk_EL` are as seen by the camera, from the box centre and the camera's
 intrinsics: `AZ = atan((u − cx) / fx)`, `EL = atan((cy − v) / fy)`. They are deliberately
 *not* compensated for the vehicle's rotation, so the ground station can mark the track on the
 video. Only `Tk_RATE` is compensated, as threat assessment needs it.
+
+`Tk_TAU` comes from how fast the track grows: the slope of the log of its size over the last
+1.5 s, at most 99 s. It is `-2` (unknown) while that cannot be told yet: the track covers less
+than 1.2 s, has fewer than 6 points, or its median size is under 10 px. It is `-1` (not
+closing) when it is not growing, or has grown less than 20 % from the first to the last third
+of the window. Only `Tk_TAU > 0` counts as closing; the MCU
+never proposes or avoids on `-1` or `-2`. The ground station shows a τ only when it is
+closing, `?` when it is unknown and a dash when it is not closing.
 
 ### Event texts
 
@@ -264,6 +272,7 @@ The first draft (project brief) had `G_STATE`, `G_MODE`, `G_ARM`, `G_FPS`, `G_LA
 refusal reasons as text only. Version 1 adds the values marked *v1*, for what the panel has
 to show: the contract version, the watchdog (faults, trips, MPU silence), perception
 running or paused, which track the state is about, a track id, an end marker for track
-frames, and the proposal as values with an id that the operator's decision refers to.
+frames, the proposal as values with an id that the operator's decision refers to, and
+`Tk_TAU = -2` for a track whose τ cannot be told yet.
 Version 1 also lists the autopilot's messages the MCU takes (*Autopilot → Gözcü*) and the
 commands it sends the autopilot to avoid (*Gözcü → autopilot*).

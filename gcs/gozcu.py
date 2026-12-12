@@ -156,15 +156,27 @@ class TrackFrames:
         self._time, self._values = None, {}
 
 
+TAU_NOT_CLOSING = -1.0
+TAU_UNKNOWN = -2.0  # track too young, too few points or too small to tell
+
+
 def _track(values: dict[str, Any]) -> dict[str, Any]:
-    """A track for the browser: codes as names, and no τ when it is not closing."""
+    """A track for the browser: codes as names, and a τ only when it is closing.
+    tau_state says why there is none: "closing", "not closing" or "unknown"."""
     track = dict(values)
     if track["id"] is not None:
         track["id"] = round(track["id"])
     if track["class"] is not None:
         track["class"] = CLASSES.get(round(track["class"]), f"unknown ({track['class']:g})")
-    if track["tau"] is not None and track["tau"] < 0:
-        track["tau"] = None  # -1: not closing
+    tau = track["tau"]
+    if tau is not None and tau >= 0:
+        track["tau_state"] = "closing"
+    elif tau == TAU_NOT_CLOSING:
+        track["tau_state"] = "not closing"
+    else:  # -2, not sent, or a code this station does not know
+        track["tau_state"] = "unknown"
+    if tau is not None and tau < 0:
+        track["tau"] = None
     return track
 
 
