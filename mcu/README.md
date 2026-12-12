@@ -5,13 +5,75 @@ for the STM32U585 on the UNO Q.
 
 | File | What it is |
 |---|---|
+| `sketch/sketch.ino` | **The sketch that goes on the board**: the MPU's reports, the decision (AUTO mode), the avoidance, the LEDs and the switch, and what the ground station is told (below) |
 | `avoid.h`, `avoid.cpp` | The avoidance: which manoeuvre, whether the envelope allows it, the point to fly to, the commands and their retries, the single exit. No MAVLink library, no heap, float only |
 | `example.ino` | How a sketch uses it with the MAVLink C library: reading the autopilot's messages, `DO_REPOSITION` and `DO_SET_MODE`, the message intervals, the five LEDs on D6–D10 (a manoeuvre lights the edge it goes towards, D8 a refusal). A guide to copy from: the joins to the sketch are marked `YOUR SKETCH` |
 | `gozcu_link.h` | The MPU's reports over the UNO Q's Bridge (`Arduino_RouterBridge`), the other end of gozcu-model's `board/bridge_out.py`: the most threatening track every frame and a 20 Hz heartbeat, as `closing()`, `closing_tau()` for `avoider.loop()`, and the two watchdogs `mpu_alive()` (150 ms) and `fresh()` (350 ms) |
 | `latency_test/` | A sketch of its own for the measurements: camera-to-decision latency with an LED the camera watches, and how soon the watchdogs see a frozen MPU or camera (below) |
-| `host/` | `example.ino` and `avoid.cpp` as they are, built for a Linux computer and flying SITL from the MCU's port (5763) |
+| `host/` | `example.ino` and `avoid.cpp`, and `sketch/sketch.ino` with stand-ins for the board's libraries (`host/sketch_stub/`), as they are, built for a Linux computer and flying SITL from the MCU's port (5763) |
 
 What goes in the commands is in `docs/message_contract.md`, *Gözcü → autopilot*.
+
+## The board's sketch: `sketch/`
+
+In Arduino App Lab, the app's sketch folder holds `sketch.ino` from here and, next to it, copies of
+`avoid.h`, `avoid.cpp` and `gozcu_link.h` from `mcu/` (one source here; copy again after a
+change). Two libraries from App Lab's library manager: **MAVLink** by Oleg Kalachev (the MAVLink 2
+C library, common dialect; built against 2.0.36 on the computer) and **Arduino_RouterBridge**.
+Wiring: `docs/devre/` (D0/D1 Serial1 to the USB-TTL, D3 switch, D5–D10 LEDs).
+
+What it does every 50 ms:
+
+- reads the autopilot's HEARTBEAT, ATTITUDE, GLOBAL_POSITION_INT, VFR_HUD and COMMAND_ACK on
+  Serial1 (asking for the streams it is missing);
+- safe mode (D5) while `gozcu_link` says the MPU or perception is silent;
+- a closing track with τ ≤ 10 s gets one proposal, decided at once (contract v1 runs in AUTO mode
+  only): flown if the envelope and the switch allow it, else refused, D8 for 2 s and tried again
+  every 2 s;
+- `avoider.loop()` and the LEDs of the manoeuvre's edge.
+
+What the ground station gets (`docs/message_contract.md`): the heartbeat (ACTIVE, STANDBY on
+INHIBIT, CRITICAL in safe mode), at 2 Hz and at once on a change `G_VER`, `G_STATE` (CLEAR,
+ADVISORY at τ ≤ 15 s, AVOID, CLEAR OF CONFLICT for 3 s after), `G_MODE` (always AUTO), `G_ARM`,
+`G_PERC`, `G_FAULT`, `G_WDT`, `G_MPU_MS`, `G_PAGE_MS`, `G_TGT_ID`, and for 5 s after each decision
+`G_PROP`, `G_MNVR`, `G_DEC`, `G_WHY`, `G_TTL_MS`; and the event texts as `tools/fake_gozcu.py`
+words them. Not yet: the tracks (`Tk_*`), `G_FPS`, `G_LAT_MS`, `G_TEMP`. The ground station's
+commands (mode, approve, reject) are answered `MAV_RESULT_UNSUPPORTED`.
+
+Tried on the computer: the same code built with `host/build_sketch.sh` flew SITL from port 5763,
+with `tools/sketch_listen.py` standing in for mavlink-router and feeding the ground station's
+`gcs/gozcu.py` (SITL does not pass the MCU's own messages on to its other ports):
+
+```bash
+mcu/host/build_sketch.sh                                   # /tmp/gozcu_sketch
+.venv/bin/python -E tools/sitl_auto.py --conn tcp:127.0.0.1:5760    # airborne, AUTO
+.venv/bin/python -E tools/sketch_listen.py --seconds 42 &  # waits on 5764, on to SITL's 5763
+GOZCU_PORT=5764 /tmp/gozcu_sketch above mpu-off            # right | left | ahead | above | below;
+                                                           # inhibit | mpu-off (at 30 s)
+```
+
+```
+23:33:24 gcs INFO: Gözcü heard
+23:33:27 gcs: sent set mode CONFIRM
+23:33:27 gcs: Gözcü answered command 31010: MAV_RESULT_UNSUPPORTED
+23:33:29 gcs WARNING: ADVISORY: track 7 drone, tau 15.0 s
+23:33:34 monitor: KACINMA iz 7 tau 9.94 -> ALCAL
+23:33:34 LED D9 bottom left ON
+23:33:34 LED D10 bottom right ON
+23:33:34 gcs WARNING: Proposal 1: descend, executing
+23:33:34 gcs CRITICAL: AVOID: descending (proposal 1)
+23:33:39 gcs view: ACTIVE state=AVOID mode=AUTO switch=ARM perception=RUNNING faults=none target=7 proposal=1 manoeuvre=DESCEND decision=APPROVED reason=
+23:33:45 gcs NOTICE: Avoidance over, back to AUTO
+23:33:45 gcs NOTICE: threat CLEAR OF CONFLICT
+23:33:48 gcs NOTICE: threat CLEAR
+23:33:54 LED D5 safe mode ON
+23:33:54 gcs CRITICAL: Safe mode: MPU silent
+23:33:59 gcs view: CRITICAL state=CLEAR mode=AUTO switch=ARM perception=PAUSED faults=MPU silent ...
+```
+
+With `inhibit`: `Proposal 1 refused: switch on INHIBIT` once, D8 lit while it is retried, the
+heartbeat STANDBY. Not yet checked on the board itself: App Lab's build, the Bridge and Serial1
+with the real router (the measurement day, `docs/olcum_gunu.md` B).
 
 ## The MPU's reports: `gozcu_link.h`
 

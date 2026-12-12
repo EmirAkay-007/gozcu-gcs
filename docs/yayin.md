@@ -26,11 +26,11 @@
 | 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | jumper ve hub bilgisi, şemanın kablolamayla karşılaştırılması, fotoğraflar |
 | 6 | Algı hattı | `[YAZILDI]` | gökyüzü maskesi süresinin kaynağı |
 | 7 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
-| 8 | MCU karar mantığı | `[YAZILDI]` | modların ve kimlik kuralının ana sketch'teki durumu |
+| 8 | MCU karar mantığı | `[YAZILDI]` | ana sketch'in kartta denenmesi (ölçüm günü B) |
 | 9 | Test yöntemi | `[KISMEN]` | HITL düzeninin fotoğrafı |
 | 10 | Sonuçlar ve taahhüt edilen hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
 | 11 | Sınırlamalar | `[YAZILDI]` | ölçüm gününden gelecek yeni maddeler |
-| 12 | Kendin kur | `[KISMEN]` | ana sketch, HITL'in tam router yapılandırması |
+| 12 | Kendin kur | `[KISMEN]` | HITL'in tam router yapılandırması |
 | 13 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri, arkadaşın adı |
 
 ## Teslim kuralları (yarışma kılavuzu)
@@ -369,7 +369,7 @@ yapıldı (bölüm 9, 10).
 `docs/message_contract.md` (115200 baud gerekçesi).
 
 **Not:** Pin eşlemesi 12 Aralık'ta kesinleşti, LED'ler devrede bu pinlerde; ana sketch
-(`gozcu_sketch_v2`) ve `mcu/example.ino` aynı eşlemeyi kullanıyor.
+(`mcu/sketch/sketch.ino`) ve `mcu/example.ino` aynı eşlemeyi kullanıyor.
 
 **Doğrulanmalı:** kameranın model adı (testlerde laptop kamerası).
 
@@ -719,15 +719,25 @@ da işe yarıyor: kaçınma ortasında MPU susarsa kaçınma son τ dolana kadar
 
 ### Modlar
 
-| Mod | Ne olur |
-|---|---|
-| WARN | Yalnız uyarır ve kaydeder; öneri yok |
-| CONFIRM | Öneri yapar, operatör yer istasyonundan süre dolmadan onaylarsa uçar |
-| AUTO | Öneriyi hemen kendisi karara bağlar; zarf uygunsa uçar |
+Sözleşme üç mod tanımlıyor; kartta çalışan ana sketch (v1) yalnız AUTO'yu uyguluyor:
 
-Operatörün kararı öneri kimliğini taşıyor (`G_PROP`), bu yüzden geç gelen bir tıklama başka bir
-öneriyi onaylayamaz. Zarf denetimi ve fiziksel anahtar operatörün de önünde: MCU onaylanan öneriyi
-uçmadan önce zarfı yeniden denetliyor, anahtar INHIBIT'teyse operatörün onayını da reddediyor.
+| Mod | Ne olur | v1 |
+|---|---|---|
+| WARN | Yalnız uyarır ve kaydeder; öneri yok | tasarlandı |
+| CONFIRM | Öneri yapar, operatör yer istasyonundan süre dolmadan onaylarsa uçar | tasarlandı |
+| AUTO | Öneriyi hemen kendisi karara bağlar; zarf uygunsa uçar | **uygulandı** |
+
+WARN ve CONFIRM'ün yer istasyonu tarafı hazır (mod ve onay komutları, onay süresinin gösterimi; `tools/fake_gozcu.py` ile
+denendi); kartın MCU'su bugün yer istasyonunun mod ve onay komutlarına "desteklenmiyor"
+(`MAV_RESULT_UNSUPPORTED`) diye cevap veriyor. Tasarımda operatörün kararı öneri kimliğini taşıyor
+(`G_PROP`), bu yüzden geç gelen bir tıklama başka bir öneriyi onaylayamaz; zarf denetimi ve fiziksel
+anahtar operatörün de önünde kalıyor.
+
+**Öneri kuralı (ana sketch):** τ ≤ 10 s'ye inen yaklaşan bir ize bir kez öneri yapılıyor; uçulan bir
+izin kimliği (son 8 kimlik) bir daha öneri almıyor. MCU'nun reddettiği bir öneri (zarf, anahtar)
+2 s sonra yeniden deneniyor, çünkü anahtar ARM'a alınabilir ya da uçak zarfa dönebilir; aynı nedenle
+tekrarlanan ret yer istasyonuna bir kez bildiriliyor. MPU yeniden başlarsa iz kimlikleri 1'den
+başladığı için karara bağlanmış kimlikler unutuluyor.
 
 ### Gömülü uygunluk ve testler
 
@@ -743,12 +753,15 @@ uçmadan önce zarfı yeniden denetliyor, anahtar INHIBIT'teyse operatörün ona
 - `mcu/host/`, C++ kodunu olduğu gibi bilgisayarda derleyip SITL'deki otopilotu MCU'nun portundan
   uçuruyor; yukarıdaki SITL gözlemleri bununla yapıldı.
 
-**Kod:** gozcu-gcs `mcu/avoid.h`, `mcu/avoid.cpp`, `mcu/gozcu_link.h`, `mcu/example.ino`,
-`tools/avoid.py`, `docs/message_contract.md`.
+- `mcu/sketch/sketch.ino` (kartta çalışan ana sketch) bilgisayarda aynı kodla derlenip SITL'e karşı
+  uçuruldu; arada mavlink-router'ın yerine geçen bir araç, yer istasyonunun Gözcü modülünü besledi
+  (`tools/sketch_listen.py`): öneri, kaçınma, INHIBIT reddi, güvenli mod ve "desteklenmiyor" cevabı
+  yer istasyonunda beklendiği gibi göründü (13 Aralık).
 
-> **Yayından önce:** öneri kuralının "karara bağlanmış kimlik" kısmı ve üç mod ana sketch'te
-> (bizim, `gozcu_sketch_v2`) uygulanıyor; sketch repoya eklenince metin onunla karşılaştırılacak.
-> Uygulanmayan bir mod olursa metinde "tasarlandı" diye geçecek.
+**Kod:** gozcu-gcs `mcu/sketch/sketch.ino`, `mcu/avoid.h`, `mcu/avoid.cpp`, `mcu/gozcu_link.h`,
+`mcu/example.ino`, `tools/avoid.py`, `docs/message_contract.md`.
+
+> **Yayından önce:** ana sketch'in kartta, ölçüm günü B çekimlerinde denenmesi.
 
 ---
 
@@ -1017,10 +1030,11 @@ Beklenen: her kare için bir JSON satırı; 30 s sonra kare hızı ve gecikmenin
 
 ### 3. MCU
 
-Arduino App Lab'de yeni bir app açın. Sketch klasörüne gozcu-gcs'ten `mcu/gozcu_link.h`, `mcu/avoid.h`
-ve `mcu/avoid.cpp`'yi koyun. Sketch'in otopilotla konuşan kısmı için `mcu/example.ino` bir rehber:
-otopilotun mesajlarını okuma, kaçınma komutları ve LED'ler orada; birleşme yerleri `YOUR SKETCH` diye
-işaretli. Sketch çalışırken kartta Bridge'i deneyin:
+Arduino App Lab'de yeni bir app açın. Sketch klasörüne gozcu-gcs'ten `mcu/sketch/sketch.ino`'yu ve
+yanına `mcu/gozcu_link.h`, `mcu/avoid.h`, `mcu/avoid.cpp`'yi koyun (tek kaynak `mcu/`'da; sketch
+klasöründekiler kopya). App Lab'in kütüphane yöneticisinden iki kütüphane ekleyin: **MAVLink**
+(Oleg Kalachev; MAVLink 2'nin C kütüphanesi) ve **Arduino_RouterBridge**. Ayrıntılar
+`mcu/README.md`'de. Sketch çalışırken kartta Bridge'i deneyin:
 
 ```bash
 python board/bridge_out.py --check
@@ -1071,9 +1085,7 @@ bir ölçüm sketch'iyle gecikme ve güvenli mod (A1–A4), sonra ana sketch'le 
 Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim), ArduPilot SITL, mavlink-router, FastAPI.
 
 > **Yayından önce:**
-> - Ana sketch (bizim, `gozcu_sketch_v2.zip`) henüz repoda yok; gozcu-gcs'e `mcu/sketch/` olarak
->   eklenecek. Gelince 3. adım ona bağlanacak ve App Lab'e MAVLink kütüphanesinin (okalachev) nasıl
->   eklendiği yazılacak.
+> - App Lab'de kütüphane ekleme adımı ekran görüntüsüyle (ölçüm günü fotoğraflarından).
 > - HITL'in tam mavlink-router yapılandırması (SITL ve yer istasyonu uç noktaları) ölçüm gününden
 >   sonra eklenecek.
 > - MCU resetlendiğinde Zephyr'in açılış mesajı Serial1'den de çıkıyor; mavlink-router bu gürültüyü

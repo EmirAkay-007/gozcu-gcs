@@ -97,6 +97,11 @@ Kaydedilecek: A3 ve A4'ün monitör çıktısı (`guvenli_mod_monitor.txt`), D5'
 
 ## B. Ana sketch ile: demo çekimleri
 
+Ana app'teki sketch, gozcu-gcs'teki `mcu/sketch/sketch.ino` olmalı (13 Aralık sürümü; yer
+istasyonuna durum, öneri ve olay metinlerini gönderen sürüm). App Lab'de sketch klasörüne
+`sketch.ino`'yu ve yanına `mcu/`'dan `avoid.h`, `avoid.cpp`, `gozcu_link.h`'yi kopyala, yükle.
+Seri monitörde `gozcu mcu basladi` ve 5 s'de bir `hb/s ... otopilot var ARM acik` beklenir.
+
 Ana app'i çalıştır. HITL düzenini her zamanki gibi kur (SITL + mavlink-router + kart + YKİ); uçağı
 `tools/sitl_auto.py` ile AUTO'da uçur. ARM anahtarı ARM. Ekran kaydını (SITL haritası + YKİ) başlat,
 telefonla masayı (kamera, telefon ekranı, LED'ler) çek. Her çekimin başında saati ya da çekim
@@ -126,8 +131,8 @@ python board/perception.py --source http://<LAPTOP-IP>:8090/cam.mjpg \
 ```
 
 Beklenen: τ ≤ 10 s'de öneri; AUTO modunda LED + SITL'de kaçınma; YKİ'de Gözcü'nün durumu ve öneri.
-(YKİ izleri MCU'nun MAVLink'le gönderdiği `Tk_*` alanlarından gösterir; ana sketch göndermiyorsa
-iz tablosu boş kalır, kaçınma yine çalışır.) Her videoyla 2–3 kez.
+(Ana sketch izleri, `Tk_*`, henüz göndermiyor: YKİ'nin iz tablosu boş kalır; durum, öneri ve olay
+günlüğü görünür.) Her videoyla 2–3 kez.
 
 ### B3. Ret: ARM anahtarı INHIBIT
 

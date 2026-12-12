@@ -6,6 +6,7 @@ mcu/latency_test/latency_test.ino). Writes edeler_devre_semasi.svg, .png and .pd
     pip install schemdraw matplotlib
     python3 docs/devre/devre_semasi.py
 """
+
 from pathlib import Path
 
 import schemdraw
@@ -43,24 +44,45 @@ def draw(path: Path) -> None:
     with schemdraw.Drawing(show=False) as d:
         d.config(fontsize=11, font="DejaVu Sans", unit=2.5)
         # schemdraw stacks right-side pins from the bottom up, so the list is given reversed.
-        uno = d.add(elm.Ic(
-            pins=[elm.IcPin(name=n, anchorname=a, side="right") for n, a in reversed(UNO_PINS)],
-            pinspacing=sp, edgepadH=0.8, size=(6.0, sp * 9 + 1.6),
-        ))
+        uno = d.add(
+            elm.Ic(
+                pins=[elm.IcPin(name=n, anchorname=a, side="right") for n, a in reversed(UNO_PINS)],
+                pinspacing=sp,
+                edgepadH=0.8,
+                size=(6.0, sp * 9 + 1.6),
+            )
+        )
         # The board's own label goes on the left half of the box, clear of the pin names.
-        d.add(elm.Label().at((uno.d6[0] - 5.9, (uno.d6[1] + uno.d7[1]) / 2)).label(
-            "Arduino UNO Q\nMCU: STM32U585\n3,3 V lojik\n\nUSB-C ile beslenir",
-            halign="left", fontsize=11))
+        d.add(
+            elm.Label()
+            .at((uno.d6[0] - 5.9, (uno.d6[1] + uno.d7[1]) / 2))
+            .label(
+                "Arduino UNO Q\nMCU: STM32U585\n3,3 V lojik\n\nUSB-C ile beslenir",
+                halign="left",
+                fontsize=11,
+            )
+        )
 
         # CP2102 USB-TTL: RX to TXD, TX to RXD, common ground; its 5V/3V3 pin is not connected.
-        cp = d.add(elm.Ic(
-            pins=[elm.IcPin(name="RXD", anchorname="rxd", side="left"),
-                  elm.IcPin(name="TXD", anchorname="txd", side="left"),
-                  elm.IcPin(name="GND", anchorname="cgnd", side="right", slot="1/2")],
-            pinspacing=sp, edgepadH=0.8, size=(5.0, sp + 1.6),
-        ).at((uno.rx[0] + 6.0, uno.rx[1])).anchor("txd"))
-        d.add(elm.Label().at((cp.txd[0] + 3.0, (cp.txd[1] + cp.rxd[1]) / 2)).label(
-            "CP2102 USB-TTL\nUSB → laptop\n(mavlink-router)", fontsize=11))
+        cp = d.add(
+            elm.Ic(
+                pins=[
+                    elm.IcPin(name="RXD", anchorname="rxd", side="left"),
+                    elm.IcPin(name="TXD", anchorname="txd", side="left"),
+                    elm.IcPin(name="GND", anchorname="cgnd", side="right", slot="1/2"),
+                ],
+                pinspacing=sp,
+                edgepadH=0.8,
+                size=(5.0, sp + 1.6),
+            )
+            .at((uno.rx[0] + 6.0, uno.rx[1]))
+            .anchor("txd")
+        )
+        d.add(
+            elm.Label()
+            .at((cp.txd[0] + 3.0, (cp.txd[1] + cp.rxd[1]) / 2))
+            .label("CP2102 USB-TTL\nUSB → laptop\n(mavlink-router)", fontsize=11)
+        )
         d.add(elm.Line().at(uno.rx).to(cp.txd))
         d.add(elm.Line().at(uno.tx).to(cp.rxd))
         d.add(elm.Line().at(cp.cgnd).right().length(0.6))
@@ -69,7 +91,11 @@ def draw(path: Path) -> None:
         def to_ground(text: str) -> None:
             d.add(elm.Line().right().length(0.6))
             g = d.add(elm.Ground())
-            d.add(elm.Label().at((g.start[0] + 0.9, g.start[1])).label(text, halign="left", fontsize=11))
+            d.add(
+                elm.Label()
+                .at((g.start[0] + 0.9, g.start[1]))
+                .label(text, halign="left", fontsize=11)
+            )
 
         # ARM/INHIBIT switch: D3 to GND, the pull-up is inside the MCU (INPUT_PULLUP).
         d.add(elm.Line().at(uno.d3).right().length(1.5))
@@ -86,13 +112,19 @@ def draw(path: Path) -> None:
         d.add(elm.Line().at(uno.gnd).right().length(1.5))
         d.add(elm.Ground())
 
-        d.add(elm.Label().at((uno.gnd[0] - 5.6, uno.gnd[1] - 2.4)).label(
-            "Toprak sembollerinin hepsi ortak GND'dir (UNO Q GND, CP2102 GND).\n"
-            "Anahtar kapalı = D3 LOW = ARM; açık = iç pull-up ile HIGH = INHIBIT.\n"
-            "LED'ler 5 mm kırmızı; akım ≈ (3,3 V − ~1,9 V) / 330 Ω ≈ 4 mA.\n"
-            "Manevra → LED: tırman D6+D7, alçal D9+D10, sol D6+D9, sağ D7+D10; ret D8.\n"
-            "Serial1: 115200 baud, MAVLink 2.",
-            fontsize=10.5, halign="left"))
+        d.add(
+            elm.Label()
+            .at((uno.gnd[0] - 5.6, uno.gnd[1] - 2.4))
+            .label(
+                "Toprak sembollerinin hepsi ortak GND'dir (UNO Q GND, CP2102 GND).\n"
+                "Anahtar kapalı = D3 LOW = ARM; açık = iç pull-up ile HIGH = INHIBIT.\n"
+                "LED'ler 5 mm kırmızı; akım ≈ (3,3 V − ~1,9 V) / 330 Ω ≈ 4 mA.\n"
+                "Manevra → LED: tırman D6+D7, alçal D9+D10, sol D6+D9, sağ D7+D10; ret D8.\n"
+                "Serial1: 115200 baud, MAVLink 2.",
+                fontsize=10.5,
+                halign="left",
+            )
+        )
         d.save(str(path), transparent=False, dpi=200)
 
 

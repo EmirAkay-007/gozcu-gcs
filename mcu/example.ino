@@ -1,6 +1,6 @@
 // How the MCU sketch uses avoid.h: a guide to copy from, not a sketch to flash as it is.
-// It has only the avoidance; the MCU's contract messages (G_STATE, G_PROP, the tracks ...)
-// stay in the sketch that already sends them, and the places to join the two are marked
+// It has only the avoidance; the MCU's contract messages (G_STATE, G_PROP ...) are in the
+// board's sketch, sketch/sketch.ino, and the places where the two join are marked
 // "YOUR SKETCH". tests/test_avoid_cpp.py compiles it on the computer, with stand-ins for
 // the Arduino calls, against the MAVLink C headers (c_library_v2, common.xml).
 //
