@@ -14,3 +14,6 @@ logs/
 .vscode/
 .idea/
 .claude/
+
+# tools/encounters.py writes its campaign results here
+results/
