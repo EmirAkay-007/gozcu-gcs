@@ -127,7 +127,8 @@ uint8_t propose(float az_deg, float el_deg, bool switch_armed, Manoeuvre* manoeu
 void approved(Manoeuvre manoeuvre) { avoider.begin(manoeuvre, vehicle, millis()); }
 
 // YOUR SKETCH: set from the MPU's report: true while a confirmed track is closing (Tk_TAU > 0),
-// and that track's Tk_TAU (-1 when none is closing). The avoidance keeps going until that τ
+// and that track's Tk_TAU (-1 when none is closing). With gozcu_link.h, every loop:
+// closing_track = gozcu_link::closing(now); closing_tau = gozcu_link::closing_tau(now); The avoidance keeps going until that τ
 // has run out, even once the track has gone out of the camera's view.
 bool closing_track = false;
 float closing_tau = -1.0f;
