@@ -45,19 +45,27 @@ void Avoidance::start(Manoeuvre m, const Vehicle& v, uint32_t guided_mode, uint3
   manoeuvre = m;
   previous_mode = v.mode;
   guided_mode_ = guided_mode;
-  started_ = last_threat_ = now_ms;
+  started_ = last_threat_ = passes_ = now_ms;
   target = destination(m, v);
   in_guided_ = false;
 }
 
-End Avoidance::update(bool threat, uint32_t mode, uint32_t now_ms) {
-  if (threat) last_threat_ = now_ms;
+End Avoidance::update(bool threat, float tau_s, uint32_t mode, uint32_t now_ms) {
+  if (threat) {
+    last_threat_ = now_ms;
+    if (tau_s > 0) passes_ = now_ms + static_cast<uint32_t>(lroundf(tau_s * 1000.0f));
+  }
   if (mode == guided_mode_) {
     in_guided_ = true;
   } else if (in_guided_) {
     return End::PILOT;  // it was in GUIDED and someone took it out
   }
-  if (now_ms - last_threat_ >= CLEAR_HOLD_MS) return End::CLEAR;  // unsigned: safe at wrap
+  // the later of the two; signed differences stay right across millis() wrapping
+  const uint32_t until =
+      static_cast<int32_t>(passes_ - last_threat_) > 0 ? passes_ : last_threat_;
+  if (static_cast<int32_t>(now_ms - until) >= static_cast<int32_t>(CLEAR_HOLD_MS)) {
+    return End::CLEAR;
+  }
   if (now_ms - started_ >= MAX_MS) return End::TIMEOUT;
   return End::GOING;
 }
@@ -77,14 +85,14 @@ Send Avoider::want(uint16_t command, uint32_t now_ms) {
   return command == CMD_DO_REPOSITION ? Send::REPOSITION : Send::SET_MODE;
 }
 
-Send Avoider::loop(bool threat, const Vehicle& v, uint32_t now_ms) {
+Send Avoider::loop(bool threat, float tau_s, const Vehicle& v, uint32_t now_ms) {
   if (starting_) {
     starting_ = false;
-    a_.update(threat, v.mode, now_ms);
+    a_.update(threat, tau_s, v.mode, now_ms);
     return want(CMD_DO_REPOSITION, now_ms);
   }
   if (active_) {
-    const End end = a_.update(threat, v.mode, now_ms);
+    const End end = a_.update(threat, tau_s, v.mode, now_ms);
     if (end != End::GOING) {
       active_ = false;
       last_end_ = end;

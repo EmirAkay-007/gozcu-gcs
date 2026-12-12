@@ -126,8 +126,11 @@ uint8_t propose(float az_deg, float el_deg, bool switch_armed, Manoeuvre* manoeu
 // YOUR SKETCH: call this when the proposal is approved (in AUTO mode: right after propose).
 void approved(Manoeuvre manoeuvre) { avoider.begin(manoeuvre, vehicle, millis()); }
 
-// YOUR SKETCH: set from the MPU's report: true while a confirmed track is closing (Tk_TAU > 0).
+// YOUR SKETCH: set from the MPU's report: true while a confirmed track is closing (Tk_TAU > 0),
+// and that track's Tk_TAU (-1 when none is closing). The avoidance keeps going until that τ
+// has run out, even once the track has gone out of the camera's view.
 bool closing_track = false;
+float closing_tau = -1.0f;
 
 static void show_leds(uint32_t now) {
   for (int i = 0; i < 4; i++) {
@@ -157,7 +160,7 @@ void loop() {
     intervals_asked = true;
     request_intervals();
   }
-  switch (avoider.loop(closing_track, vehicle, now)) {
+  switch (avoider.loop(closing_track, closing_tau, vehicle, now)) {
     case Send::REPOSITION:
       send_reposition(avoider.target());
       break;

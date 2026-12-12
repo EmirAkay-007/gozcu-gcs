@@ -21,10 +21,15 @@ Where to: a point LEAD_M ahead, TURN_DEG off the heading for a turn, or straight
 DALT_M higher or lower. At about 18 m/s, 400 m is some 22 s of flight; GUIDED starts
 turning towards the point at once.
 
-Giving the aircraft back, through one exit only: CLEAR_HOLD_S after the last closing
-track, or MAX_S after the start, whichever is first, the autopilot is put back in the
-mode it was in (AUTO resumes its mission). If the pilot changes the mode meanwhile,
-the avoidance ends at once and the mode is left as the pilot set it.
+Giving the aircraft back, through one exit only: CLEAR_HOLD_S after the threat has
+passed, or MAX_S after the start, whichever is first, the autopilot is put back in the
+mode it was in (AUTO resumes its mission). The threat has passed once no track is
+closing AND the last τ seen has run out: the turn soon takes the intruder out of the
+camera's view, long before it has gone by, and giving the aircraft back then turned it
+into the intruder's path again (the encounter campaign, 12 Dec: back ~7 s before the
+closest point, never clear of a near miss; waiting for τ: back 1-2 s after it, a head-on
+light aircraft passing at ~260 m instead of ~125 m). If the pilot changes the mode
+meanwhile, the avoidance ends at once and the mode is left as the pilot set it.
 """
 
 from __future__ import annotations
@@ -47,7 +52,7 @@ MIN_ALT_M = 30.0  # above home: never send the aircraft lower
 MIN_CLIMB_AIRSPEED = 12.0  # m/s: below this a climb could stall it
 MAX_ROLL_DEG = 45.0
 MAX_PITCH_DEG = 25.0
-CLEAR_HOLD_S = 3.0
+CLEAR_HOLD_S = 1.0  # after the threat has passed
 MAX_S = 20.0
 EARTH_R = 6371000.0
 
@@ -107,7 +112,7 @@ def destination(manoeuvre: int, v: Vehicle) -> tuple[float, float, float]:
 class Avoidance:
     """One avoidance: started once, then update() every step until it says it is over.
 
-    update() returns None while it goes on, or how it ended: "clear" (threat gone),
+    update() returns None while it goes on, or how it ended: "clear" (threat passed),
     "timeout" (MAX_S), "pilot" (the mode was changed by someone else). After "clear"
     and "timeout" the caller puts the autopilot back in previous_mode; after "pilot"
     it leaves the mode alone.
@@ -119,17 +124,21 @@ class Avoidance:
         self.guided_mode = guided_mode
         self.started = now
         self.last_threat = now
+        self.passes_at = now  # when the closing track is due to have gone by (last τ)
         self.target = destination(manoeuvre, v)
         self._in_guided = False
 
-    def update(self, threat: bool, mode: int, now: float) -> str | None:
+    def update(self, threat: bool, tau: float, mode: int, now: float) -> str | None:
+        """threat: a track is closing now (Tk_TAU > 0); tau: its Tk_TAU, s (<= 0: none)."""
         if threat:
             self.last_threat = now
+            if tau > 0:
+                self.passes_at = now + tau
         if mode == self.guided_mode:
             self._in_guided = True
         elif self._in_guided:
             return "pilot"  # it was in GUIDED and someone took it out
-        if now - self.last_threat >= CLEAR_HOLD_S:
+        if now - max(self.last_threat, self.passes_at) >= CLEAR_HOLD_S:
             return "clear"
         if now - self.started >= MAX_S:
             return "timeout"

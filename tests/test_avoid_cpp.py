@@ -105,14 +105,14 @@ def test_avoids_then_gives_the_aircraft_back_once_clear(check):
         check,
         [
             BEGIN,
-            "loop 1 10 0",
+            "loop 1 -2 10 0",
             "ack 192 0",
-            "loop 1 15 50",
-            "loop 1 15 4000",
-            "loop 0 15 6950",
-            "loop 0 15 7000",
+            "loop 1 -2 15 50",
+            "loop 1 -2 15 4000",
+            "loop 0 -1 15 4950",
+            "loop 0 -1 15 5000",
             "ack 176 0",
-            "loop 0 10 8100",
+            "loop 0 -1 10 6100",
         ],
     )
     # (send, active, end, tries, gave_up)
@@ -126,15 +126,72 @@ def test_avoids_then_gives_the_aircraft_back_once_clear(check):
     ]
 
 
+def test_keeps_avoiding_until_the_last_tau_has_run_out(check):
+    got = flow(
+        check,
+        [
+            BEGIN,
+            "loop 1 9.0 10 0",
+            "ack 192 0",
+            "loop 1 8.0 15 1000",  # due to pass at 9 s
+            "loop 0 -1 15 3000",  # out of view: still coming
+            "loop 0 -1 15 9999",
+            "loop 0 -1 15 10000",  # passed, and 1 s more
+        ],
+    )
+    assert [g[:3] for g in got] == [
+        (REPOSITION, 1, GOING),
+        (0, 1, GOING),
+        (0, 1, GOING),
+        (0, 1, GOING),
+        (SET_MODE, 0, CLEAR),
+    ]
+
+
+def test_ends_where_the_python_does(check):
+    """Random runs of closing / not closing with random τ: the C++ ends at the same step."""
+    rng = random.Random(5)
+    for _ in range(300):
+        steps, t, python = [BEGIN], 0, None
+        a = avoid.Avoidance(avoid.RIGHT, avoid.Vehicle(0, 0, 100, 90, 20, 0, 0, AUTO), 15, 0.0)
+        want = None
+        for k in range(400):
+            closing = rng.random() < 0.3
+            tau = round(rng.uniform(0.5, 15.0), 1) if closing and rng.random() < 0.7 else -2.0
+            if not closing:
+                tau = -1.0
+            mode = 10 if k == 0 else 15
+            steps.append(f"loop {int(closing)} {tau} {mode} {t}")
+            if k == 0:
+                steps.append("ack 192 0")
+            if want is None:
+                python = a.update(closing, tau, mode, t / 1000.0)
+                if python is not None:
+                    want = k
+            t += rng.choice((50, 50, 50, 250))
+        got = flow(check, steps)
+        ended = next(k for k, g in enumerate(got) if g[1] == 0)
+        assert ended == want
+
+
 def test_gives_it_back_after_max_s_at_the_latest(check):
-    got = flow(check, [BEGIN, "loop 1 10 0", "ack 192 0", "loop 1 15 19950", "loop 1 15 20000"])
+    got = flow(
+        check, [BEGIN, "loop 1 -2 10 0", "ack 192 0", "loop 1 -2 15 19950", "loop 1 -2 15 20000"]
+    )
     assert got[-2:] == [(0, 1, GOING, 0, 0), (SET_MODE, 0, TIMEOUT, 0, 0)]
 
 
 def test_leaves_the_aircraft_to_the_pilot(check):
     got = flow(
         check,
-        [BEGIN, "loop 1 10 0", "ack 192 0", "loop 1 15 1000", "loop 1 5 2000", "loop 1 5 3500"],
+        [
+            BEGIN,
+            "loop 1 -2 10 0",
+            "ack 192 0",
+            "loop 1 -2 15 1000",
+            "loop 1 -2 5 2000",
+            "loop 1 -2 5 3500",
+        ],
     )
     assert got[-2:] == [(0, 0, PILOT, 0, 0), (0, 0, PILOT, 0, 0)]
 
@@ -144,12 +201,12 @@ def test_sends_again_without_an_answer_then_gives_up(check):
         check,
         [
             BEGIN,
-            "loop 1 10 0",
-            "loop 1 10 999",
-            "loop 1 10 1000",
-            "loop 1 10 2000",
-            "loop 1 10 3000",
-            "loop 1 10 4000",
+            "loop 1 -2 10 0",
+            "loop 1 -2 10 999",
+            "loop 1 -2 10 1000",
+            "loop 1 -2 10 2000",
+            "loop 1 -2 10 3000",
+            "loop 1 -2 10 4000",
         ],
     )
     assert [g[0] for g in got] == [REPOSITION, 0, REPOSITION, REPOSITION, 0, 0]
@@ -157,7 +214,9 @@ def test_sends_again_without_an_answer_then_gives_up(check):
 
 
 def test_an_answer_stops_the_resending(check):
-    got = flow(check, [BEGIN, "loop 1 10 0", "loop 1 10 1000", "ack 192 0", "loop 1 15 2500"])
+    got = flow(
+        check, [BEGIN, "loop 1 -2 10 0", "loop 1 -2 10 1000", "ack 192 0", "loop 1 -2 15 2500"]
+    )
     assert [g[0] for g in got] == [REPOSITION, REPOSITION, 0]
 
 
@@ -166,11 +225,11 @@ def test_a_second_begin_while_avoiding_is_ignored(check):
         check,
         [
             BEGIN,
-            "loop 1 10 0",
+            "loop 1 -2 10 0",
             "ack 192 0",
-            "loop 1 15 500",
+            "loop 1 -2 15 500",
             "begin 3 -353632610 1491652300 100 90 15 600",
-            "loop 1 15 700",
+            "loop 1 -2 15 700",
         ],
     )
     assert got[-1][0] == 0

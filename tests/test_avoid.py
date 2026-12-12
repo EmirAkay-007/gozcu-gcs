@@ -73,19 +73,37 @@ def test_destination_is_lead_ahead_turned_or_raised():
 def test_ends_clear_after_the_threat_has_been_gone_for_a_while():
     a = Avoidance(RIGHT, vehicle(), GUIDED, now=0.0)
     assert a.previous_mode == AUTO
-    assert a.update(True, AUTO, 0.5) is None  # not in GUIDED yet: not the pilot
-    assert a.update(True, GUIDED, 4.0) is None
-    assert a.update(False, GUIDED, 6.9) is None
-    assert a.update(False, GUIDED, 7.0) == "clear"
+    assert a.update(True, -2.0, AUTO, 0.5) is None  # not in GUIDED yet: not the pilot
+    assert a.update(True, -2.0, GUIDED, 4.0) is None  # closing, τ unknown
+    assert a.update(False, -1.0, GUIDED, 4.9) is None
+    assert a.update(False, -1.0, GUIDED, 5.0) == "clear"  # 1 s after the last threat
 
 
 def test_ends_at_the_latest_after_max_s():
     a = Avoidance(RIGHT, vehicle(), GUIDED, now=0.0)
-    assert a.update(True, GUIDED, 19.9) is None
-    assert a.update(True, GUIDED, 20.0) == "timeout"
+    assert a.update(True, 30.0, GUIDED, 19.9) is None
+    assert a.update(True, 30.0, GUIDED, 20.0) == "timeout"
 
 
 def test_ends_when_the_pilot_takes_it_out_of_guided():
     a = Avoidance(RIGHT, vehicle(), GUIDED, now=0.0)
-    assert a.update(True, GUIDED, 1.0) is None
-    assert a.update(True, 5, 2.0) == "pilot"
+    assert a.update(True, 8.0, GUIDED, 1.0) is None
+    assert a.update(True, 8.0, 5, 2.0) == "pilot"
+
+
+def test_keeps_avoiding_until_the_threat_has_passed_even_out_of_view():
+    """The turn takes the intruder out of the camera's view long before it has gone by:
+    the avoidance waits for the last τ to run out, then CLEAR_HOLD_S."""
+    a = Avoidance(RIGHT, vehicle(), GUIDED, now=0.0)
+    assert a.update(True, 9.0, GUIDED, 1.0) is None  # due to pass at 10 s
+    assert a.update(False, -1.0, GUIDED, 3.0) is None  # out of view: still coming
+    assert a.update(False, -1.0, GUIDED, 10.9) is None
+    assert a.update(False, -1.0, GUIDED, 11.0) == "clear"
+
+
+def test_the_newest_tau_says_when_it_passes():
+    a = Avoidance(RIGHT, vehicle(), GUIDED, now=0.0)
+    assert a.update(True, 9.0, GUIDED, 1.0) is None
+    assert a.update(True, 5.0, GUIDED, 2.0) is None  # nearer than first thought: at 7 s
+    assert a.update(False, -1.0, GUIDED, 7.9) is None
+    assert a.update(False, -1.0, GUIDED, 8.0) == "clear"

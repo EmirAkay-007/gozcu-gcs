@@ -18,6 +18,7 @@ void loop();
 uint8_t propose(float az_deg, float el_deg, bool switch_armed, Manoeuvre* manoeuvre);
 void approved(Manoeuvre manoeuvre);
 extern bool closing_track;
+extern float closing_tau;
 extern gozcu::Avoider avoider;
 
 static const char* LED_NAME[5] = {"climb", "descend", "left", "right", "refused"};
@@ -57,7 +58,8 @@ int main(int argc, char** argv) {
   bool was_active = false;
   while (millis() - t0 < 35000) {
     const uint32_t t = millis() - t0;
-    closing_track = t >= 5000 && t < 20000;
+    closing_track = t >= 5000 && t < 20000;  // as fake_gozcu.py's encounter: τ 0 at 20 s
+    closing_tau = closing_track ? (20000 - t) / 1000.0f : -1.0f;
     if (!proposed && t >= 10000) {
       proposed = true;
       Manoeuvre m;

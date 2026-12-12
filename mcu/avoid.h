@@ -9,7 +9,7 @@
 //
 // In the loop, about every 50 ms:
 //
-//   Send s = avoider.loop(threat, vehicle, millis());
+//   Send s = avoider.loop(threat, tau, vehicle, millis());
 //   if (s == Send::REPOSITION) send_reposition(avoider.target());
 //   if (s == Send::SET_MODE)   send_set_mode(avoider.previous_mode());
 //
@@ -35,7 +35,7 @@ constexpr float MIN_ALT_M = 30.0f;  // above home: never send the aircraft lower
 constexpr float MIN_CLIMB_AIRSPEED = 12.0f;  // m/s
 constexpr float MAX_ROLL_DEG = 45.0f;
 constexpr float MAX_PITCH_DEG = 25.0f;
-constexpr uint32_t CLEAR_HOLD_MS = 3000;
+constexpr uint32_t CLEAR_HOLD_MS = 1000;  // after the threat has passed (see Avoidance)
 constexpr uint32_t MAX_MS = 20000;
 constexpr uint32_t ACK_WAIT_MS = 1000;
 constexpr uint8_t SENDS = 3;  // tries for a command the autopilot does not acknowledge
@@ -68,19 +68,23 @@ Manoeuvre choose(float az_deg, float el_deg);
 Why refuse(Manoeuvre m, const Vehicle& v, bool switch_armed);
 Target destination(Manoeuvre m, const Vehicle& v);
 
-// One avoidance, as tools/avoid.py's Avoidance
+// One avoidance, as tools/avoid.py's Avoidance. It ends CLEAR_HOLD_MS after the threat has
+// passed: no track closing AND the last Tk_TAU seen has run out. Not just when the track is
+// gone: the turn takes the intruder out of the camera's view long before it goes by.
 enum class End : uint8_t { GOING, CLEAR, TIMEOUT, PILOT };
 
 class Avoidance {
  public:
   void start(Manoeuvre m, const Vehicle& v, uint32_t guided_mode, uint32_t now_ms);
-  End update(bool threat, uint32_t mode, uint32_t now_ms);
+  // threat: a track is closing now (Tk_TAU > 0); tau_s: its Tk_TAU (<= 0: none)
+  End update(bool threat, float tau_s, uint32_t mode, uint32_t now_ms);
   Manoeuvre manoeuvre = NONE;
   uint32_t previous_mode = 0;
   Target target{0, 0, 0};
 
  private:
   uint32_t guided_mode_ = PLANE_GUIDED, started_ = 0, last_threat_ = 0;
+  uint32_t passes_ = 0;  // when the closing track is due to have gone by (last Tk_TAU)
   bool in_guided_ = false;
 };
 
@@ -91,8 +95,9 @@ class Avoider {
  public:
   // The proposal was approved: fly m from where v is. The next loop() sends REPOSITION.
   void begin(Manoeuvre m, const Vehicle& v, uint32_t now_ms);
-  // Every loop. threat: a track is closing (Tk_TAU > 0).
-  Send loop(bool threat, const Vehicle& v, uint32_t now_ms);
+  // Every loop. threat: a track is closing (Tk_TAU > 0); tau_s: that track's Tk_TAU, s
+  // (-1 or -2 when none is closing).
+  Send loop(bool threat, float tau_s, const Vehicle& v, uint32_t now_ms);
   // Every COMMAND_ACK from (1, 1).
   void ack(uint16_t command, uint8_t result);
 

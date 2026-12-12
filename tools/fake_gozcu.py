@@ -485,8 +485,10 @@ class FakeGozcu:
             )
         if self._avoid is None:
             return
-        threat = any(track["TAU"] > 0 for track in tracks)
-        ended = self._avoid.update(threat, self.vehicle.mode if self.vehicle else -1, now)
+        closing = [track for track in tracks if track["TAU"] > 0]
+        tau = closing[0]["TAU"] if closing else -1.0
+        mode = self.vehicle.mode if self.vehicle else -1
+        ended = self._avoid.update(bool(closing), tau, mode, now)
         if ended is None:
             return
         back = self._avoid.previous_mode

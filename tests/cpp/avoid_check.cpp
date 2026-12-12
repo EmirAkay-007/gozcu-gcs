@@ -4,7 +4,7 @@
 //   refuse M SW LAT_E7 LON_E7 ALT HDG ASPD ROLL PITCH MODE  -> WHY
 //   dest M LAT_E7 LON_E7 ALT HDG                   -> LAT_E7 LON_E7 ALT
 //   begin M LAT_E7 LON_E7 ALT HDG MODE T           -> (nothing)
-//   loop THREAT MODE T                             -> SEND ACTIVE END TRIES GAVE_UP
+//   loop THREAT TAU MODE T                         -> SEND ACTIVE END TRIES GAVE_UP
 //   ack COMMAND RESULT                             -> (nothing)
 #include <stdio.h>
 #include <string.h>
@@ -42,9 +42,10 @@ int main() {
       avoider.begin(static_cast<Manoeuvre>(m), v, t);
     } else if (!strcmp(cmd, "loop")) {
       int threat;
+      float tau;
       unsigned t;
-      if (scanf("%d %u %u", &threat, &v.mode, &t) != 3) return 1;
-      const Send s = avoider.loop(threat != 0, v, t);
+      if (scanf("%d %f %u %u", &threat, &tau, &v.mode, &t) != 4) return 1;
+      const Send s = avoider.loop(threat != 0, tau, v, t);
       printf("%d %d %d %d %d\n", static_cast<int>(s), avoider.active(),
              static_cast<int>(avoider.last_end()), avoider.tries(), avoider.gave_up());
     } else if (!strcmp(cmd, "ack")) {

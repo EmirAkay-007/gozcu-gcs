@@ -215,11 +215,18 @@ The point is 400 m from the aircraft: 60° to the side of its heading for a turn
 its heading 40 m higher or lower. It is sent once, again only if no `COMMAND_ACK` comes
 within 1 s (three tries in all): each one makes ArduPlane lay its path afresh.
 
-3 s after the last closing track, or 20 s after the start, whichever is first, the MCU puts
+1 s after the threat has passed, or 20 s after the start, whichever is first, the MCU puts
 the autopilot back in the mode it was in with `MAV_CMD_DO_SET_MODE` (`param1` 1, `param2`
 the ArduPlane mode number: AUTO 10, so a mission goes on where it was). If the mode leaves
 GUIDED in between, the pilot has taken over: the avoidance ends there and the MCU sends
 nothing more. `tools/avoid.py` is this logic in Python, as the MCU is to run it.
+
+The threat has passed once no track is closing **and** the last `Tk_TAU` seen has run out
+(the time it was seen plus its τ). Not merely once the track is gone: the turn soon takes the
+intruder out of the camera's view, long before it has gone by. In the encounter campaign
+(`tools/encounters.py`, 54 encounters in SITL) giving the aircraft back when the track was
+lost did so about 7 s before the closest point, and AUTO turned it back towards the
+intruder; waiting for τ gives it back 1–2 s after, at the cost of flying further aside.
 
 The router filter above passes the autopilot's answers (77) to the MCU; what the MCU sends
 the autopilot is not filtered.

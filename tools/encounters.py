@@ -103,6 +103,8 @@ class Result:
     ended: str = ""
     back_in_auto: bool = False
     flown: bool = False  # the avoidance was flown (not with --no-avoid)
+    ended_before_cpa_s: float | None = None  # when the avoidance gave the aircraft back
+    max_off_route_m: float = 0.0  # how far it went off the line it was flying
 
     @property
     def outcome(self) -> str:
@@ -334,7 +336,13 @@ def wait_for_straight(link: Link, legs, need_m: float) -> None:
 
 
 def fly_encounter(
-    link: Link, index: int, kind: str, name: str, rng: random.Random, avoiding: bool, log
+    link: Link,
+    index: int,
+    kind: str,
+    name: str,
+    rng: random.Random,
+    avoiding: bool,
+    log,
 ) -> Result:
     own0 = link.own
     t0 = link.t
@@ -363,6 +371,8 @@ def fly_encounter(
             if d < r.min_dist_m:
                 r.min_dist_m, r.min_h_m, r.min_v_m = d, math.hypot(p[0], p[1]), abs(p[2])
         prev = (t, dp)
+        off = abs((own.e - own0.e) * own0.vn - (own.n - own0.n) * own0.ve) / max(own0.speed, 1e-6)
+        r.max_off_route_m = max(r.max_off_route_m, off)
         tracks = perception.tracks(own, intruder, t)
         if tracks and r.seen_before_cpa_s is None:
             r.seen_before_cpa_s = t_meet - t
@@ -388,9 +398,11 @@ def fly_encounter(
                 + (f", refused ({r.refused})" if r.refused else "")
             )
         if avoidance is not None:
-            ended = avoidance.update(bool(closing), link.vehicle.mode, t)
+            tau = closing[0]["TAU"] if closing else -1.0
+            ended = avoidance.update(bool(closing), tau, link.vehicle.mode, t)
             if ended:
                 r.ended = ended
+                r.ended_before_cpa_s = t_meet - t
                 if ended in ("clear", "timeout"):
                     link.send(
                         "DO_SET_MODE AUTO",
@@ -435,6 +447,8 @@ FIELDS = [
     "ended",
     "back_in_auto",
     "flown",
+    "ended_before_cpa_s",
+    "max_off_route_m",
 ]
 
 
@@ -455,7 +469,7 @@ def summary(results: list[Result]) -> list[str]:
         "medians; planned m: how close they would pass flying straight on (no avoidance)",
         f"{'kind':10s} {'intruder':15s} {'n':>3s} {'proposed':>8s} {'not seen':>9s} "
         f"{'no tau':>7s} {'refused':>8s} {'NMAC':>5s} {'planned m':>10s} {'closest m':>10s} "
-        f"{'proposal s before':>18s}",
+        f"{'proposal s before':>18s} {'off route m':>12s} {'back s before':>14s}",
     ]
     groups = [(k, n) for n in INTRUDERS for k in KINDS]
     for kind, name in [*groups, ("all", "all")]:
@@ -474,7 +488,9 @@ def summary(results: list[Result]) -> list[str]:
             f"{c.count('no tau in time'):7d} {sum(o.startswith('refused') for o in c):8d} "
             f"{sum(r.nmac for r in rs):5d} {med([r.planned_miss_m for r in rs]):>10s} "
             f"{med([r.min_dist_m for r in rs]):>10s} "
-            f"{med([r.proposed_before_cpa_s for r in rs]):>18s}"
+            f"{med([r.proposed_before_cpa_s for r in rs]):>18s} "
+            f"{med([r.max_off_route_m for r in rs if r.flown]):>12s} "
+            f"{med([r.ended_before_cpa_s for r in rs if r.flown]):>14s}"
         )
     return lines
 
@@ -487,9 +503,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--no-avoid", action="store_true", help="only watch: how close they come anyway"
     )
+    ap.add_argument(
+        "--turn-deg", type=float, default=avoid.TURN_DEG, help="trial: how far a turn turns"
+    )
+    ap.add_argument(
+        "--clear-hold",
+        type=float,
+        default=avoid.CLEAR_HOLD_S,
+        help="trial: seconds of no threat before the aircraft is given back",
+    )
     ap.add_argument("--out", default="results")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
+    avoid.TURN_DEG, avoid.CLEAR_HOLD_S = a.turn_deg, a.clear_hold
     path = os.path.join(
         a.out,
         time.strftime("encounters_%Y%m%d_%H%M%S") + ("_noavoid" if a.no_avoid else "") + ".csv",
@@ -513,7 +539,10 @@ def main(argv: list[str] | None = None) -> int:
             results.append(r)
             w.writerow(row(r))
             f.flush()
-    lines = summary(results)
+    lines = [
+        f"turn {a.turn_deg:g} deg, given back {a.clear_hold:g} s after the threat has passed",
+        *summary(results),
+    ]
     print("\n" + "\n".join(lines))
     with open(path.replace(".csv", "_summary.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
