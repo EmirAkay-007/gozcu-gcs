@@ -41,5 +41,10 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tools"]  # the tests also check tools/fake_gozcu.py
-# A warning, such as an exception that killed a thread, fails the run.
-filterwarnings = ["error"]
+# A warning, such as an exception that killed a thread, fails the run. Except one: FastAPI
+# imports opentelemetry-api, which pip installs in its newest version, and from 1.46.0 that
+# warns on import about its own module, so a fresh install could not even collect the tests.
+filterwarnings = [
+    "error",
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
