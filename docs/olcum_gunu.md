@@ -5,7 +5,7 @@ Kartla çalışabileceğimiz tek oturum. Amaç: taahhüt edilen ölçümleri ve 
 Her bölümün sonunda **kaydedilecekler** yazıyor; gün bitmeden hepsi Drive'a.
 
 Sıra, sketch'i en az kez değiştirecek şekilde: önce ölçüm sketch'i (A), sonra ana sketch (B).
-Tahmini süre: A ~45 dk, B ~60 dk.
+Tahmini süre: A ~45 dk, B ~65 dk.
 
 ## 0. Önceden hazır olacaklar
 
@@ -13,7 +13,7 @@ Tahmini süre: A ~45 dk, B ~60 dk.
 - [ ] Ana sketch App Lab'de derleniyor, `python board/bridge_out.py --check` geçiyor.
 - [ ] Ölçüm sketch'i için App Lab'de ayrı bir app: sketch klasörüne `mcu/latency_test/latency_test.ino`,
       `mcu/latency_test/latency_meter.h` ve `mcu/gozcu_link.h` yan yana.
-- [ ] Demo için **yaklaşan hedef videoları** (Emir seçip gönderecek): telefonda tam ekran oynatılacak.
+- [ ] Demo için **yaklaşan hedef videosu**: Halmstad `V_DRONE_001` (Emir telefona atacak), tam ekran oynatılacak.
 - [ ] Ekran kaydı programı (SITL haritası ve YKİ için) ve ayrı bir telefonla masayı çekecek kamera.
 - [ ] Laptop kamera ayarı ve yayın döngüsü (`gozcu-model/board/README.md`), bir terminalde açık:
 
@@ -102,6 +102,10 @@ Ana app'i çalıştır. HITL düzenini her zamanki gibi kur (SITL + mavlink-rout
 telefonla masayı (kamera, telefon ekranı, LED'ler) çek. Her çekimin başında saati ya da çekim
 numarasını sesli söyle: kurguda eşlemek için.
 
+Her tehdidi uçak karenin **düz kenarındayken** başlat (`sitl_auto.py`'nin yazdığı `hdg` birkaç
+saniyedir sabit): köşede yatış 45°'yi aşar ve MCU o anda her manevrayı zarf dışı (`G_WHY 1`) diye
+reddeder. Kenarlar 2 km olduğu için bu, zamanın ~%4'ü.
+
 ### B1. Kamerasız kaçınma (yedek çekim, mutlaka)
 
 ```bash
@@ -109,10 +113,12 @@ python board/bridge_out.py --fake-threat 12
 ```
 
 Beklenen: τ ~10 s'ye inince yön LED'leri yanar, SITL'de uçak döner, hedef "geçince" (+1 s) AUTO'ya döner.
+İlk satır iz kimliğini yazar (`track id ...`). Her koşu yeni kimlik alır: MCU karara bağladığı bir
+kimliğe bir daha öneri yapmadığı için B3 ve B3b'nin de öneri görmesi buna bağlı.
 
 ### B2. Gerçek zincir: yaklaşan hedef
 
-Telefonda yaklaşan hedef videosu, kameranın önünde. Kartta:
+Telefonda yaklaşan hedef videosu (`V_DRONE_001`), kameranın önünde. Kartta:
 
 ```bash
 python board/perception.py --source http://<LAPTOP-IP>:8090/cam.mjpg \
@@ -127,6 +133,28 @@ iz tablosu boş kalır, kaçınma yine çalışır.) Her videoyla 2–3 kez.
 
 Anahtar INHIBIT, B1'i tekrarla. Beklenen: orta LED (D8, ret) yanar, uçak dönmez, YKİ'de
 "switch on INHIBIT".
+
+### B3b. Ret: zarf dışı, asgari irtifa
+
+Taahhüt edilen hedef "zarf dışı önerilerin tamamının reddi"; INHIBIT yalnız anahtarı gösterir, bu
+madde MCU'nun uçuş zarfı denetimini kartta gösterir. Anahtarı yeniden **ARM** yap. Laptopta
+`sitl_auto.py`'yi Ctrl+C ile durdur ve alçakta yeniden başlat (uçak inmeden yeni göreve geçer):
+
+```bash
+.venv/bin/python -E tools/sitl_auto.py --alt 60
+```
+
+Uçak ~40 s'de iner. Ekrandaki `alt` ~60 m'de durunca ve uçak düz kenardayken kartta:
+
+```bash
+python board/bridge_out.py --fake-threat 12 --from above
+```
+
+Beklenen: hedef yukarıdan geldiği için MCU alçalmayı seçer ama reddeder (60 − 40 = 20 m, asgari
+30 m'nin altında): orta LED (D8) yanar, uçak alçalmaz, YKİ'de "refused: below minimum altitude"
+(`G_WHY 2`). Sonra `sitl_auto.py`'yi `--alt` olmadan yeniden başlat (100 m) ve B4'e geç.
+(Bu akış 12 Aralık'ta ArduPlane 4.7.3 SITL'de MCU kodunun bilgisayar sürümüyle denendi: 60 m'de
+yukarıdan tehdit `G_WHY 2` ve D8; 100 m'ye dönünce aynı tehdit kabul, D9+D10.)
 
 ### B4. Watchdog: MPU durunca
 
