@@ -18,7 +18,8 @@
 //
 // In the sketch:
 //   #include "gozcu_link.h"
-//   setup():  gozcu_link::begin();        // waits for Linux (Bridge.begin() has no timeout)
+//   setup():  gozcu_link::begin();        // first; waits for Linux (Bridge.begin(): no timeout)
+//             Monitor.begin(115200);       // after it, if the sketch prints to App Lab
 //   loop():   const uint32_t now = millis();
 //             closing_track = gozcu_link::closing(now);
 //             closing_tau = gozcu_link::closing_tau(now);
@@ -70,9 +71,11 @@ inline void on_trk(int32_t frame, int32_t n, int32_t id, int32_t cls, int32_t az
   trk_count++;
 }
 
-// Starts the Bridge and registers both names; false if the router refused one of them.
+// Starts the Bridge (unless it already runs) and registers both names; false if the router
+// refused one of them. Call it before Monitor.begin(): Bridge.begin() sets up its mutexes
+// again even when the Bridge already runs (Arduino_RouterBridge 0.4.4), so call it only once.
 inline bool begin() {
-  Bridge.begin();
+  if (!Bridge) Bridge.begin();
   const bool hb = Bridge.provide_safe("gozcu_hb", on_hb);
   const bool trk = Bridge.provide_safe("gozcu_trk", on_trk);
   registered = hb && trk;

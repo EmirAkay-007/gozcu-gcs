@@ -45,8 +45,8 @@ def state(line: str) -> tuple:
 
 
 def test_registers_the_names_bridge_out_sends(run):
-    assert run(["begin"]) == ["1 gozcu_hb gozcu_trk"]
-    assert run(["begin refuse"]) == ["0 gozcu_hb gozcu_trk"]
+    assert run(["begin"]) == ["1 gozcu_hb gozcu_trk 1"]  # the Bridge started once only
+    assert run(["begin refuse"]) == ["0 gozcu_hb gozcu_trk 1"]
 
 
 def test_scaled_values_and_a_closing_track(run):

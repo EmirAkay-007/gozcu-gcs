@@ -16,7 +16,9 @@ int main() {
       if (scanf("%15[^\n]", opt) < 0) return 1;
       Bridge.refuse = strstr(opt, "refuse") != nullptr;
       const bool ok = gozcu_link::begin();
-      printf("%d %s %s\n", ok, Bridge.names.at(0).c_str(), Bridge.names.at(1).c_str());
+      gozcu_link::begin();  // a second call must not start the Bridge again
+      printf("%d %s %s %d\n", ok, Bridge.names.at(0).c_str(), Bridge.names.at(1).c_str(),
+             Bridge.begins);
     } else if (!strcmp(cmd, "hb")) {
       if (scanf("%u", &fake_millis) != 1) return 1;
       gozcu_link::on_hb(0);

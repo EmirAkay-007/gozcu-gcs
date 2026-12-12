@@ -8,6 +8,7 @@ for the STM32U585 on the UNO Q.
 | `avoid.h`, `avoid.cpp` | The avoidance: which manoeuvre, whether the envelope allows it, the point to fly to, the commands and their retries, the single exit. No MAVLink library, no heap, float only |
 | `example.ino` | How a sketch uses it with the MAVLink C library: reading the autopilot's messages, `DO_REPOSITION` and `DO_SET_MODE`, the message intervals, the five LEDs. A guide to copy from: the joins to the sketch are marked `YOUR SKETCH` |
 | `gozcu_link.h` | The MPU's reports over the UNO Q's Bridge (`Arduino_RouterBridge`), the other end of gozcu-model's `board/bridge_out.py`: the most threatening track every frame and a 20 Hz heartbeat, as `closing()`, `closing_tau()` for `avoider.loop()`, and the two watchdogs `mpu_alive()` (150 ms) and `fresh()` (350 ms) |
+| `latency_test/` | A sketch of its own for the measurements: camera-to-decision latency with an LED the camera watches, and how soon the watchdogs see a frozen MPU or camera (below) |
 | `host/` | `example.ino` and `avoid.cpp` as they are, built for a Linux computer and flying SITL from the MCU's port (5763) |
 
 What goes in the commands is in `docs/message_contract.md`, *Gözcü → autopilot*.
@@ -28,7 +29,7 @@ sketch:
 
 ```cpp
 #include "gozcu_link.h"
-void setup() { /* ... */ gozcu_link::begin(); }       // waits for Linux, then registers both
+void setup() { gozcu_link::begin(); /* then Monitor.begin(), the rest */ }  // starts the Bridge once
 void loop() {
   const uint32_t now = millis();
   closing_track = gozcu_link::closing(now);           // a track closing, MPU and perception alive
@@ -43,6 +44,29 @@ says whether the sketch has registered `gozcu_trk` and sends 3 s of heartbeats;
 `--fake-threat 12` sends a drone closing in (τ 10 → 0 s) without the camera, to try the
 avoidance in HITL before perception is in the loop.
 
+## Measuring on the board: `latency_test/`
+
+A sketch of its own for the two timed measurements; upload it for them, then put the main
+sketch back. In App Lab, put `latency_test.ino`, `latency_meter.h` and `../gozcu_link.h` side by
+side in the app's sketch folder.
+
+- **Camera to decision**: the LED on D8 switches every 0.8–1.5 s (at random, so it does not keep
+  step with the frames). `perception.py --latency-roi X,Y,W,H --out bridge` reports the
+  brightness of the LED's patch with every frame (`gozcu_lat`); the first report past halfway
+  towards the new state closes a measurement on the MCU's own clock: camera, Wi-Fi stream,
+  decoding, the whole pipeline and the Bridge. After 100 switches: p50, p95, worst, missed.
+  `perception.py --snapshot kare.jpg` saves a frame with a 100 px grid to find X,Y,W,H.
+- **Safe mode**: when the heartbeat or the reports stop, it prints how long after the last one it
+  noticed and lights D5. Freeze the MPU with `kill -STOP <perception's pid>`, the camera by
+  stopping the laptop's stream. An upper bound of the reaction: the MCU knows when it last heard
+  the MPU, not when the MPU froze.
+
+Tried on the computer end to end (a live 10 fps MJPEG with a switching LED patch, the real
+`perception.py`, a stand-in router, and this sketch's arithmetic over what came out): 51
+switches measured, none missed, p50 71 ms, p95 117 ms there, where a frame takes ~13 ms; up to
+one frame (100 ms at 10 fps) of it is the wait for the next frame. On the board the frame's
+processing is ~170 ms (p95), so expect more.
+
 ## Checks
 
 - `tests/test_avoid_cpp.py` holds `avoid.cpp` against `avoid.py`: the manoeuvre on a grid of
@@ -54,7 +78,10 @@ avoidance in HITL before perception is in the loop.
   the names it registers, the scaled numbers it takes back, and both watchdogs at their limits
   (149/150 ms, 349/350 ms, across `millis()` wrapping). The handler's signature was also run
   through the real `Arduino_RPClite` 0.4 wrapper on the computer, with parameters packed by
-  `board/bridge_out.py`: eight `int32_t`, negative values included, a short message refused. It also compiles `example.ino` against MAVLink C
+  `board/bridge_out.py`: eight `int32_t`, negative values included, a short message refused.
+- `tests/test_latency_meter.py` checks the latency arithmetic on made-up switches (learning the
+  two levels, frame-rounded latencies, missed switches, too little contrast, the 100-sample stop,
+  the watchdog timer) and compiles `latency_test.ino` against a stand-in for the Bridge. It also compiles `example.ino` against MAVLink C
   headers generated from pymavlink's `common.xml`.
 - For the Cortex-M33 (`arm-none-eabi-g++ -mcpu=cortex-m33 -mfpu=fpv5-sp-d16
   -mfloat-abi=hard -Wdouble-promotion`) `avoid.cpp` compiles to under 1 KB of code (844 bytes with `-Os`) and needs
