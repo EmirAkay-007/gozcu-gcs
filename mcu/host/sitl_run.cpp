@@ -21,7 +21,9 @@ extern bool closing_track;
 extern float closing_tau;
 extern gozcu::Avoider avoider;
 
-static const char* LED_NAME[5] = {"climb", "descend", "left", "right", "refused"};
+// example.ino's LEDs, D6 to D10: four corners and the refusal in the middle.
+static const char* LED_NAME[5] = {"D6 top left", "D7 top right", "D8 refused", "D9 bottom left",
+                                  "D10 bottom right"};
 static int led_state[5] = {0, 0, 0, 0, 0};
 
 static void stamp() {
@@ -32,7 +34,7 @@ static void stamp() {
 }
 
 void host_led(int pin, int value) {
-  const int i = pin - 2;  // example.ino's pins 2..6
+  const int i = pin - 6;  // example.ino's pins 6..10
   if (i < 0 || i > 4 || led_state[i] == value) return;
   led_state[i] = value;
   stamp();

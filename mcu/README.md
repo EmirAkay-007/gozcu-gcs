@@ -6,7 +6,7 @@ for the STM32U585 on the UNO Q.
 | File | What it is |
 |---|---|
 | `avoid.h`, `avoid.cpp` | The avoidance: which manoeuvre, whether the envelope allows it, the point to fly to, the commands and their retries, the single exit. No MAVLink library, no heap, float only |
-| `example.ino` | How a sketch uses it with the MAVLink C library: reading the autopilot's messages, `DO_REPOSITION` and `DO_SET_MODE`, the message intervals, the five LEDs. A guide to copy from: the joins to the sketch are marked `YOUR SKETCH` |
+| `example.ino` | How a sketch uses it with the MAVLink C library: reading the autopilot's messages, `DO_REPOSITION` and `DO_SET_MODE`, the message intervals, the five LEDs on D6–D10 (a manoeuvre lights the edge it goes towards, D8 a refusal). A guide to copy from: the joins to the sketch are marked `YOUR SKETCH` |
 | `gozcu_link.h` | The MPU's reports over the UNO Q's Bridge (`Arduino_RouterBridge`), the other end of gozcu-model's `board/bridge_out.py`: the most threatening track every frame and a 20 Hz heartbeat, as `closing()`, `closing_tau()` for `avoider.loop()`, and the two watchdogs `mpu_alive()` (150 ms) and `fresh()` (350 ms) |
 | `latency_test/` | A sketch of its own for the measurements: camera-to-decision latency with an LED the camera watches, and how soon the watchdogs see a frozen MPU or camera (below) |
 | `host/` | `example.ino` and `avoid.cpp` as they are, built for a Linux computer and flying SITL from the MCU's port (5763) |
@@ -99,12 +99,14 @@ mcu/host/build.sh                         # /tmp/gozcu_mcu
   autopilot's answers; the avoidance ends 1 s after the drone has passed:
 
 ```
-17:48:51 proposal: manoeuvre 4, G_WHY 0
-17:48:51 avoiding: to 39.906221, 41.241471, 100 m; back to mode 10 after
-17:48:51 LED right ON
-17:48:51 autopilot answered: MAV_RESULT 0
-17:49:02 LED right off
-17:49:02 avoidance over, clear: back to the previous mode
+20:32:57 proposal: manoeuvre 4, G_WHY 0
+20:32:57 LED D7 top right ON
+20:32:57 LED D10 bottom right ON
+20:32:57 avoiding: to 39.918841, 41.242070, 100 m; back to mode 10 after
+20:32:57 autopilot answered: MAV_RESULT 0
+20:33:08 LED D7 top right off
+20:33:08 LED D10 bottom right off
+20:33:08 avoidance over, clear: back to the previous mode
 ```
 
 Not yet checked: building it in Arduino App Lab for the UNO Q's MCU, with the MAVLink

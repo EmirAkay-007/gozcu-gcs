@@ -1,0 +1,13 @@
+turn 60 deg, given back 1 s after the threat has passed
+medians; planned m: how close they would pass flying straight on (no avoidance)
+kind       intruder          n proposed  not seen  no tau  refused  NMAC  planned m  closest m  proposal s before  off route m  back s before
+head-on    light aircraft    6        6         0       0        0     0         10        202                  9          261             -2
+crossing   light aircraft    6        1         5       0        0     6         14         13                  6          217             -2
+overtaking light aircraft    6        3         0       3        0     6          7         49                  9          253             -2
+head-on    large drone       6        6         0       0        0     6          6         90                  5          196             -2
+crossing   large drone       6        3         3       0        0     6          6         21                  6          219             -2
+overtaking large drone       6        5         0       1        0     6         11         94                  9          264             -2
+head-on    small drone       6        0         2       4        0     6         15         14                  -            -              -
+crossing   small drone       6        1         2       3        0     6          8          7                  0           64             -2
+overtaking small drone       6        2         3       1        0     6          6         11                  2          124             -2
+all        all              54       27        15      12        0    48          8         22                  8          251             -2

@@ -14,10 +14,17 @@ using namespace gozcu;
 
 constexpr uint8_t SYSID = 1, COMPID = 191;  // Gözcü, as the contract says
 constexpr uint8_t AP_SYSID = 1, AP_COMPID = 1;  // the autopilot
-// One LED per manoeuvre and one for a refusal: climb, descend, left, right, refused.
-// The pins are an example: use the ones on the breadboard.
-constexpr int LED_PIN[5] = {2, 3, 4, 5, 6};
-constexpr int LED_REFUSED = 4;
+// The five LEDs on the breadboard (agreed 12 Dec 2026): four corners and one in the middle.
+// A manoeuvre lights the edge it goes towards: climb the top pair (D6+D7), descend the bottom
+// pair (D9+D10), turn left the left pair (D6+D9), turn right the right pair (D7+D10); the
+// middle one (D8) shows a refusal. The rest of the board, in the rest of the sketch: the
+// ARM/INHIBIT switch on D3 (INPUT_PULLUP, LOW = ARM), the safe-mode LED on D5 (HIGH while
+// !gozcu_link::mpu_alive(now) || !gozcu_link::fresh(now)).
+constexpr int LED_TOP_LEFT = 6, LED_TOP_RIGHT = 7, LED_REFUSED = 8;
+constexpr int LED_BOTTOM_LEFT = 9, LED_BOTTOM_RIGHT = 10;
+constexpr int CORNER[4] = {LED_TOP_LEFT, LED_TOP_RIGHT, LED_BOTTOM_LEFT, LED_BOTTOM_RIGHT};
+// Bit i lights CORNER[i]; indexed by Manoeuvre: NONE, CLIMB, DESCEND, LEFT, RIGHT.
+constexpr uint8_t EDGE[5] = {0b0000, 0b0011, 0b1100, 0b0101, 0b1010};
 constexpr uint32_t REFUSED_SHOW_MS = 2000;
 constexpr uint32_t STEP_MS = 50;
 
@@ -134,16 +141,16 @@ bool closing_track = false;
 float closing_tau = -1.0f;
 
 static void show_leds(uint32_t now) {
-  for (int i = 0; i < 4; i++) {
-    digitalWrite(LED_PIN[i], avoider.active() && avoider.manoeuvre() == i + 1 ? HIGH : LOW);
-  }
+  const uint8_t lit = avoider.active() ? EDGE[avoider.manoeuvre()] : 0;
+  for (int i = 0; i < 4; i++) digitalWrite(CORNER[i], (lit >> i) & 1 ? HIGH : LOW);
   if (refused_shown && now - refused_at >= REFUSED_SHOW_MS) refused_shown = false;
-  digitalWrite(LED_PIN[LED_REFUSED], refused_shown ? HIGH : LOW);
+  digitalWrite(LED_REFUSED, refused_shown ? HIGH : LOW);
 }
 
 void setup() {
   Serial1.begin(115200);
-  for (int i = 0; i < 5; i++) pinMode(LED_PIN[i], OUTPUT);
+  for (int i = 0; i < 4; i++) pinMode(CORNER[i], OUTPUT);
+  pinMode(LED_REFUSED, OUTPUT);
 }
 
 void loop() {

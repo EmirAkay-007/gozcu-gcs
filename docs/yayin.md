@@ -141,8 +141,10 @@ gozcu-model `board/bridge_out.py`.
 **Kaynaklar:** devir notundaki pin eşlemesi; `mcu/latency_test/latency_test.ino` (D8, D5);
 `docs/message_contract.md` (115200 baud gerekçesi).
 
-**Doğrulanmalı:** Pin tablosu arkadaşın ana sketch'iyle karşılaştırılacak (`mcu/example.ino`'daki
-D2–D6 yalnız örnek). USB-C hub ve kameranın model adları.
+**Not:** Pin eşlemesi 12 Aralık'ta kesinleşti, LED'ler devrede bu pinlerde; `mcu/example.ino` da
+aynı eşlemeyi kullanıyor. Ana sketch'te teyidi arkadaş listesinde.
+
+**Doğrulanmalı:** USB-C hub ve kameranın model adları.
 
 ---
 
@@ -179,8 +181,8 @@ D2–D6 yalnız örnek). USB-C hub ve kameranın model adları.
 
 **Kaynaklar:** gozcu-model `gozcu/*.py` docstring'leri, `board/README.md`, `board/perception.py`.
 
-**Doğrulanmalı:** `Tk_RATE` v1'de ham açısal hızdır, uçağın kendi dönüşü çıkarılmaz; sözleşme hâlâ
-"çıkarılmış" diyor (açık iş, devir notu §7.4). Metin kod neyse onu yazacak.
+**Not:** `Tk_RATE` v1'de ham açısal hızdır (Kalman'ın açı hızlarının büyüklüğü), uçağın kendi
+dönüşü çıkarılmaz; Bridge onu MCU'ya taşımaz, karar τ'ya dayanır. Sözleşme ve README bunu yazıyor.
 
 ---
 
@@ -223,7 +225,8 @@ D2–D6 yalnız örnek). USB-C hub ve kameranın model adları.
 **Doğrulanmalı**
 - Dell'de v1 modelinin (`gozcu_v1_cls96_fp32_b8.tflite`'ın kaynağı olan koşu) `eval_test.txt`'si
   var mı; hangi koşu adı ve hangi bölme (test) olduğu.
-- 0,961 / 0,859'un hangi değerlendirmeden geldiği (betik ve bölme) metne yazılacak.
+- 0,961 / 0,859, 12 Aralık'ta laptopta yapılan INT8 export'unun özet çıktısından; hangi test
+  kümesiyle ölçüldüğü özet dosyasından okunup metne yazılacak (dosyayı Emir verecek).
 - v1 eğitiminde AOT ya da Drone-vs-Bird kullanıldı mı? Repoda yalnız Halmstad'dan kırpıntı üreten
   betik var; kullanılmadıysa bölüm 12'den de çıkarılır.
 
@@ -285,8 +288,11 @@ var; `example.ino` AUTO yolunu gösteriyor). Ana sketch'te olmayan mod metinde "
 **Kaynaklar:** `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/README.md`,
 `docs/olcum_gunu.md`.
 
-**Doğrulanmalı:** Kampanyadaki kamera görüş açısı (70°) varsayım; laptop kamerasının HFOV'u
-ölçülmedi. Test sayısı yayından önce testler yeniden koşularak güncellenecek.
+**Not:** Kampanyadaki kamera görüş açısı (70°) bir varsayım; laptop kamerasının HFOV ölçümü
+12 Aralık'taki kapsam daraltmasında bilerek bırakıldı (Dell'de ~10 dk'lık iş, yapılırsa sayı
+buraya girer, yapılmazsa metinde "varsayım" diye yazılır).
+
+**Doğrulanmalı:** Test sayısı yayından önce testler yeniden koşularak güncellenecek.
 
 ---
 
@@ -302,9 +308,9 @@ var; `example.ino` AUTO yolunu gösteriyor). Ana sketch'te olmayan mod metinde "
 | Kameradan karara gecikme p95 < 250 ms | LED testi, 100 değişim | — | `[A2]` |
 | Güvenli mod: MPU sustu < 200 ms | `kill -STOP`, 10 tekrar | — | `[A3]` |
 | Güvenli mod: kamera dondu < 500 ms | `pkill -STOP ffmpeg`, 10 tekrar | — | `[A4]` |
-| Zarf dışı önerilerin tamamı reddedilir | bilgisayarda 3000 rastgele durum; kartta INHIBIT | testlerde ✓; kart — | `test_avoid_cpp.py`, `[B3]` |
-| ≥ 50 karşılaşma | SITL kampanyası | ✓ 54 | `kampanya_g110.txt` |
-| Gözcü açık/kapalı en yakın geçiş | SITL kampanyası | aşağıdaki tablo | `kampanya_g110.txt` |
+| Zarf dışı önerilerin tamamı reddedilir | bilgisayarda 3000 rastgele durum; kartta INHIBIT ve asgari irtifa | testlerde ✓; kart — | `test_avoid_cpp.py`, `[B3]`, `[B3b]` |
+| ≥ 50 karşılaşma | SITL kampanyası | ✓ 54 | `docs/kampanya/kampanya_g110.txt` |
+| Gözcü açık/kapalı en yakın geçiş | SITL kampanyası | aşağıdaki tablo | `docs/kampanya/kampanya_g110.txt` |
 | Piksel boyutuna göre başarı | `eval_cls.py` | — | Dell `eval_test.txt` |
 | Kuş ↔ dron karışması | `eval_cls.py` | — | Dell `eval_test.txt` |
 
@@ -326,8 +332,8 @@ var; `example.ino` AUTO yolunu gösteriyor). Ana sketch'te olmayan mod metinde "
 - Yanlış öneri: `tools/find_demo_clips.py` taraması (291 video; öneri üreten klip 1,20'de 123,
   1,10'da 148); telefon kliplerinde çatı/bina kaynaklı yanlış öneriler (141551, 141604).
 
-**Kaynaklar:** devir notu §4, `docs/olcum_gunu.md`, `kampanya_g110.txt`, `kampanya_g120.txt`
-(Downloads'ta; yayından önce repoya `docs/` altına konmalı mı, karar verilecek).
+**Kaynaklar:** devir notu §4, `docs/olcum_gunu.md`, `docs/kampanya/kampanya_g110.txt`,
+`docs/kampanya/kampanya_g120.txt`.
 
 **Doğrulanmalı:** "Gözcü kapalı" satırı için ayrı koşu yok; taban çizgisi kurulum gereği planlanan
 0–20 m geçiştir. Bu ifade kampanya tablosuyla karşılaştırılıp öyle yazılacak.
@@ -375,9 +381,8 @@ var; `example.ino` AUTO yolunu gösteriyor). Ana sketch'te olmayan mod metinde "
 - Hub *Software & Tools*: Arduino App Lab, Python 3.13 (kart), LiteRT, OpenCV, ArduPilot SITL,
   Gazebo Harmonic, mavlink-router, FastAPI (YKİ).
 
-**Doğrulanmalı:** Ana sketch (arkadaşın App Lab app'i) hiçbir repoda yok. Yeniden üretilebilirlik
-için yayımlanması gerekiyor; nereye (gozcu-gcs `mcu/` altına mı?) Emir karar verecek, arkadaşa
-sorulacak listeye girer.
+**Doğrulanmalı:** Ana sketch (arkadaşın App Lab app'i) henüz hiçbir repoda yok. Karar (12 Ara):
+arkadaştan gozcu-gcs'te `mcu/main/` altına eklemesi istenecek; gelince 3. adım ona bağlanır.
 
 ---
 
@@ -394,7 +399,9 @@ sorulacak listeye girer.
   MAVProxy (GPL-3.0), Gazebo Harmonic (Apache-2.0), ardupilot_gazebo (LGPL-3.0), pymavlink
   (LGPL-3.0), mavlink-router, Leaflet (BSD-2), OpenStreetMap verisi (ODbL), arduino-router ve
   Arduino_RouterBridge, MAVLink C kütüphanesi.
-- **Takım:** Hüseyin Emir Akay ve arkadaş (GitHub `maRhfzN`); kim neyi yaptı bir cümleyle.
+- **Takım:** Hüseyin Emir Akay: YKİ, algı hattı ve model, MCU kütüphanesi (`mcu/`), simülasyon ve
+  karşılaşma kampanyası. Arkadaş (GitHub `maRhfzN`): kart, kurulumu ve kablolaması, App Lab
+  sketch'i, karttaki ölçümler. (gozcu-gcs `README.md` "Team" ile aynı.)
 - Teşekkür: Robotistan ve Arduino (yarışma, kart).
 
 **Doğrulanmalı**
@@ -402,4 +409,4 @@ sorulacak listeye girer.
 - LiteRT, OpenCV, mavlink-router, arduino-router, Arduino_RouterBridge ve MAVLink C kütüphanesinin
   lisansları kaynağından okunup yazılacak.
 - AOT / Drone-vs-Bird kullanılmadıysa listeye girmez (bölüm 6).
-- Arkadaşın adının yayında nasıl geçeceği; gozcu-gcs `README.md` "Team" bölümü güncel değil.
+- Arkadaşın adının yayında nasıl geçeceği (şimdilik yalnız GitHub adı; arkadaş listesinde).

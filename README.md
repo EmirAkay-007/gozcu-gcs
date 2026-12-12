@@ -46,9 +46,13 @@ those. It focuses on three things: telemetry monitoring, the Gözcü panel, and 
 
 ## The Gözcü system
 
-This repository is the ground station. Gözcü's onboard software (perception, the
-microcontroller firmware and the link between them) is developed separately by the other
-member of the team. The whole system, as designed:
+This repository holds the ground station, and with it the microcontroller's side of Gözcü as
+a library (`mcu/`: the avoidance, the link to the board's Linux side, a measurement sketch),
+the tools that test it in SITL, and the write-up ([docs/yayin.md](docs/yayin.md)). Perception,
+which runs on the board's Linux side, is in
+[gozcu-model](https://github.com/EmirAkay-007/gozcu-model). The sketch that runs on the board
+itself, built in Arduino App Lab on that library, is kept by the other member of the team. The
+whole system:
 
 ```mermaid
 flowchart LR
@@ -63,9 +67,9 @@ flowchart LR
   the flight envelope and is the only part of Gözcü that commands the autopilot.
 - **MPU** (Qualcomm QRB2210, Debian, Python): candidate points from a sky mask and
   morphology, small crops around them, a small YOLO classifier (aircraft, drone, bird,
-  background), Kalman tracking, compensation of the vehicle's own rotation, and a threat
-  estimate from the bearing rate and how fast the object grows in the picture: the time to
-  collision, τ.
+  background), Kalman tracking, and a threat estimate from how fast the object grows in the
+  picture: the time to collision, τ. The bearing rate is reported too, but in version 1 the
+  vehicle's own rotation is not removed from it yet, and nothing decides on it.
 - **MCU** (STM32U585, Zephyr): a TCAS-like state machine, CLEAR → ADVISORY → AVOID → CLEAR
   OF CONFLICT; flight-envelope checks; two watchdogs ("the processor is silent" and
   "perception is stale"); Gözcü's only MAVLink link to the autopilot; and a physical
@@ -280,9 +284,10 @@ this repository.
 | 9 | Oct 31 | One-command install and start, the update notice, the desktop launcher, the simulation setup |
 
 **How each step was verified**
-- **Unit and integration tests:** 266 run by pytest, among them end-to-end tests of the
-  MAVLink source against a stand-in autopilot; one of them runs the browser code's 49 unit
-  tests with Node's test runner. ruff for linting.
+- **Unit and integration tests:** 333 run by pytest (December 2026), among them end-to-end
+  tests of the MAVLink source against a stand-in autopilot, the MCU's C++ held against its
+  Python twin, and one that runs the browser code's 50 unit tests with Node's test runner.
+  ruff for linting.
 - **In a real browser:** headless Firefox driven over WebDriver BiDi, pressing and holding
   buttons, right-clicking the map, typing, and counting the pixels of the marks drawn on
   the picture. This is now `tools/ui_check.py`.
@@ -354,15 +359,21 @@ processor silent, perception stale, Gözcü silent, or all of them in turn.
 With `--fly` the stand-in also flies the avoidance, as the microcontroller is to
 (`tools/avoid.py`): once the proposal is approved, or at once in AUTO mode, it sends the
 autopilot `MAV_CMD_DO_REPOSITION` towards a point 400 m away from the threat (60° to the
-side, or straight ahead 40 m higher or lower), and puts it back in its previous mode 3 s
-after the threat has gone, or after 20 s at the latest. A mode change by the pilot ends it
-there. `--from` sets the side the drone comes from, to try each manoeuvre;
-`tools/sitl_auto.py` gets SITL airborne in AUTO on a square to try it against.
+side, or straight ahead 40 m higher or lower), and puts it back in its previous mode 1 s
+after the threat has passed (no track closing, and the last τ seen has run out), or after
+20 s at the latest. A mode change by the pilot ends it there. `--from` sets the side the
+drone comes from, to try each manoeuvre; `tools/sitl_auto.py` gets SITL airborne in AUTO on
+a square to try it against, at 100 m or at the height `--alt` gives.
 
 ```bash
 .venv/bin/python -E tools/sitl_auto.py                         # take off, AUTO; mode, altitude and heading every second
 .venv/bin/python -E tools/fake_gozcu.py --mode auto --fly --from left   # the aircraft turns right
 ```
+
+`tools/encounters.py` is the encounter campaign: it flies the same avoidance against
+virtual intruders (head-on, crossing, overtaking; a light aircraft, a large and a small
+drone) whose tracks follow the perception pipeline's limits, and writes down how close each
+came. The results are in [docs/kampanya/](docs/kampanya/).
 
 ### Desktop launcher
 `./start.sh --install-launcher` adds a **Gözcü GCS** launcher to the menu and to the
@@ -446,9 +457,15 @@ web/                         the page: no build step
 ├── icon.svg
 ├── js/                      one module per part: map.js, video.js, gozcu.js, vehicle.js, …
 └── vendor/leaflet/          Leaflet 1.9.4
-docs/message_contract.md     the contract between Gözcü and the ground station
-tools/                       link_check, fake_gozcu (+ avoid), sitl_auto, fake_autopilot, ui_check
-mcu/                         the avoidance in C++ for the MCU, an example sketch, a SITL runner
+docs/
+├── message_contract.md      the contract between Gözcü and the ground station
+├── olcum_gunu.md            the measurement and filming day on the board
+├── kampanya/                the encounter campaign's results
+└── yayin.md                 the write-up for Project Hub and Maker Robotistan
+tools/                       link_check, fake_gozcu (+ avoid), sitl_auto, fake_autopilot, ui_check,
+                             encounters (+ encounter_geom)
+mcu/                         the avoidance in C++ for the MCU, the Bridge link to the MPU
+                             (gozcu_link.h), an example sketch, the measurement sketch, a SITL runner
 sim/                         start_sim.sh, the changes to SITL_Models, the QR target model
 tests/                       pytest; tests/js for the browser code
 start.sh                     install and start in one command
@@ -476,17 +493,21 @@ The station says what it knows in the event log and on the panel concerned. The 
 
 ## Known limitations
 
-The station works against the simulation, but it has not met the real board yet. The
+The station works against the simulation; on the real board it is being tried now. The
 current shortcomings, stated openly:
 
 **Gözcü and the board**
-- Everything about Gözcü has been tested against the stand-in `tools/fake_gozcu.py`, which
-  follows the message contract. The contract itself is still a draft until the firmware is
-  written against it.
-- The hardware-in-the-loop chain (mavlink-router between SITL, the station and the board's
-  serial adapter) is described but not set up yet.
-- Track classes, Gözcü's camera, and how the board sends video depend on decisions still to
-  be made on the board and in model training.
+- The station's Gözcü panel has been tested against the stand-in `tools/fake_gozcu.py`, which
+  follows the message contract. The contract is still a draft (version 1) until the board's
+  sketch has been run against it.
+- The MCU's avoidance (`mcu/`) is checked on the computer against `tools/avoid.py` and flies
+  SITL from the MCU's port, and the encounter campaign ran it 54 times in SITL. Built in
+  Arduino App Lab and run on the board with the hardware-in-the-loop chain (mavlink-router
+  between SITL, the station and the board's serial adapter), it is being tried now;
+  [docs/olcum_gunu.md](docs/olcum_gunu.md) is the plan.
+- In the bench set-up the camera is a laptop's, streamed to the board over Wi-Fi at 10 fps,
+  and the intruder is a video played on a phone. The board sends no video to the station yet.
+- `Tk_RATE` does not yet have the vehicle's own rotation removed (see the contract).
 
 **Commands to the autopilot**
 - Mode changes, arming, takeoff and AUTOLAND have been tried in SITL. "Fly here" has so far
@@ -509,7 +530,7 @@ current shortcomings, stated openly:
 **Measurements**
 - The recording holds the values twice a second (configurable up to ten). The safe-mode
   targets of 200 and 500 ms cannot be measured from the ground, because the link adds its
-  own delay; the microcontroller has to measure them itself.
+  own delay; the microcontroller measures them itself, with `mcu/latency_test/`.
 - There is no report tool yet that turns a recording into the target measurements.
 
 **Platform**
@@ -528,21 +549,26 @@ current shortcomings, stated openly:
 - Replay of a recording in the interface, for analysis and demonstrations.
 - The station's processor and memory use, ahead of running it on the board.
 
-**With the board and the trained model**
-- Hardware-in-the-loop tests with the real microcontroller (November 16–29, 2026).
-- Version 2 of the contract: the trained model's classes, and safe-mode timing measured by
-  the microcontroller.
+**With the board**
+- Hardware-in-the-loop tests on the board: the Bridge, the avoidance built in App Lab, the
+  latency and safe-mode measurements and the demo, as [docs/olcum_gunu.md](docs/olcum_gunu.md)
+  plans them (December 2026).
+- Version 2 of the contract: `Tk_RATE` with the vehicle's own rotation removed, using the
+  autopilot's `ATTITUDE`.
 - Video from the board's camera: a low-resolution preview, or only the frames around events.
 - A data source that reads the UNO Q's Bridge, and serving the interface from the board
   through Arduino App Lab's WebUI, behind an operator lock.
-- The measurement campaign: minimum separation from intruders with Gözcü on and off.
+- The encounter campaign with perception in the loop; so far its tracks come from geometry
+  with the pipeline's limits put in.
 
 ## Team
 
-- **Hüseyin Emir Akay** ([@EmirAkay-007](https://github.com/EmirAkay-007)), Computer
-  Engineering, Atatürk University: the ground station, this repository.
-- Gözcü's onboard side (the board, the camera, the Bridge and the microcontroller firmware)
-  is developed by the other member of the team.
+- **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Computer
+  Engineering, Atatürk University: the ground station, the perception pipeline and its model
+  ([gozcu-model](https://github.com/EmirAkay-007/gozcu-model)), the MCU library in `mcu/`, the
+  simulation and the encounter campaign.
+- **[maRhfzN](https://github.com/maRhfzN)**: the board, its set-up and wiring, the App Lab
+  sketch that runs on it, and the measurements on it.
 
 Built on the work of others: ArduPilot and its SITL, Gazebo and ardupilot_gazebo, pymavlink,
 FastAPI, Leaflet, ffmpeg, and the map data of OpenStreetMap's contributors.

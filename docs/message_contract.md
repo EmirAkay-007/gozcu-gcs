@@ -58,7 +58,7 @@ All values of one sending share the same `time_boot_ms` (the MCU's uptime).
 | `G_MODE` | INT | `0` WARN, `1` CONFIRM, `2` AUTO | on change |
 | `G_ARM` | INT | The physical switch: `0` INHIBIT, `1` ARM | on change |
 | `G_PERC` | INT | Perception `0` paused, `1` running | on change, *v1* |
-| `G_FAULT` | INT | Bit flags; not 0 means safe mode: `1` MPU silent for over 200 ms, `2` newest perception result older than 500 ms | on change, *v1* |
+| `G_FAULT` | INT | Bit flags; not 0 means safe mode: `1` MPU silent, `2` newest perception result stale (thresholds below the table) | on change, *v1* |
 | `G_WDT` | INT | Watchdog trips since boot | *v1* |
 | `G_MPU_MS` | INT | Time since the MCU last heard from the MPU, ms | *v1* |
 | `G_PAGE_MS` | INT | Age of the newest perception result, ms | |
@@ -66,6 +66,11 @@ All values of one sending share the same `time_boot_ms` (the MCU's uptime).
 | `G_LAT_MS` | FLOAT | Camera-to-decision latency of the newest result, ms | |
 | `G_TEMP` | FLOAT | MPU CPU temperature, °C | |
 | `G_TGT_ID` | INT | Id of the track that `G_STATE` is about; `0` none | *v1* |
+
+**Safe-mode thresholds.** The targets are safe mode within 200 ms of the MPU falling silent and
+within 500 ms of perception freezing. The MCU trips earlier on purpose, so that the time it takes
+to notice still fits inside the targets: `1` (MPU silent) once no `gozcu_hb` has come for 150 ms,
+`2` (perception stale) once no `gozcu_trk` has come for 350 ms (`mcu/gozcu_link.h`).
 
 ### Manoeuvre proposal, 2 Hz while one exists and for 5 s after its decision; at once on change
 
@@ -95,7 +100,7 @@ disappears.
 | `Tk_CONF` | FLOAT | Class confidence, 0…1 | |
 | `Tk_AZ` | FLOAT | Azimuth in the camera image, degrees, + right of the optical axis | |
 | `Tk_EL` | FLOAT | Elevation in the camera image, degrees, + above the optical axis | |
-| `Tk_RATE` | FLOAT | Bearing rate, deg/s, after removing the vehicle's own rotation | |
+| `Tk_RATE` | FLOAT | Bearing rate, deg/s; in v1 as seen in the image, the vehicle's own rotation not removed (see below) | |
 | `Tk_PX` | FLOAT | Apparent size: the longer side of the box, pixels | |
 | `Tk_TAU` | FLOAT | Time to collision, s; `-1` when not closing, `-2` when unknown | *v1* |
 | `G_NTRK` | INT | Number of tracks in this frame (0…3); sent last | *v1* |
@@ -103,7 +108,11 @@ disappears.
 `Tk_AZ` and `Tk_EL` are as seen by the camera, from the box centre and the camera's
 intrinsics: `AZ = atan((u − cx) / fx)`, `EL = atan((cy − v) / fy)`. They are deliberately
 *not* compensated for the vehicle's rotation, so the ground station can mark the track on the
-video. Only `Tk_RATE` is compensated, as threat assessment needs it.
+video. `Tk_RATE` is meant to be compensated, as threat assessment needs it, but in v1 it is
+not yet: it is the speed of the track's angles in the image (the Kalman filter's
+`|(az rate, el rate)|`), so the vehicle's own turning shows in it. Removing it with the
+autopilot's `ATTITUDE` is left for v2. Nothing decides on it in v1: the Bridge does not carry
+it to the MCU (`gozcu_trk` has the angles, the size and τ), and the MCU proposes on τ alone.
 
 `Tk_TAU` comes from how fast the track grows: the slope of the log of its size over the last
 1.5 s, at most 99 s. It is `-2` (unknown) while that cannot be told yet: the track covers less
