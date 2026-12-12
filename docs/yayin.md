@@ -23,12 +23,12 @@
 | 3 | Mimari: "YZ önerir, MCU karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
 | 4 | Donanım ve devre şeması | `[KISMEN]` | fotoğraflar, şema, pinlerin ana sketch'le teyidi |
 | 5 | Algı hattı | `[YAZILDI]` | sky maskesi süresinin kaynağı |
-| 6 | Model ve performans | `[KISMEN]` | Dell'deki değerlendirme çıktıları |
+| 6 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
 | 7 | MCU karar mantığı | `[YAZILDI]` | modların ve kimlik kuralının ana sketch'teki durumu |
-| 8 | Test yöntemi (HITL) | `[KISMEN]` | HITL düzeninin fotoğrafı |
+| 8 | Test yöntemi | `[KISMEN]` | HITL düzeninin fotoğrafı |
 | 9 | Sonuçlar ve hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
-| 10 | Sınırlamalar | `[KARTSIZ]` | ölçüm gününden gelecek yeni maddeler |
-| 11 | Kendin kur | `[KISMEN]` | ana sketch'in nerede yayımlanacağı |
+| 10 | Sınırlamalar | `[YAZILDI]` | ölçüm gününden gelecek yeni maddeler |
+| 11 | Kendin kur | `[KISMEN]` | ana sketch, HITL'in tam router yapılandırması |
 | 12 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri, arkadaşın adı |
 
 **Project Hub eşlemesi.** Hub'daki proje sayfalarında metinden ayrı yapılandırılmış alanlar var:
@@ -400,47 +400,88 @@ verisiyle v2'ye bırakıldı.
 
 ## 6. Model ve performans `[KISMEN]`
 
-**Amaç:** Modelin nasıl eğitildiği ve hız-doğruluk kararlarının sayısal gerekçesi.
+### Veri ve etiketler
 
-**İçerik notları**
-- **Veri:** Halmstad drone-detection-dataset görünür-bant videoları (YouTube kaynaklı klipler hariç).
-  4 sınıf: dron / kuş / hava_aracı / arka_plan; arka_plan = aday üreticinin gerçek yanlış alarmları,
-  en az bir oranı düz gökyüzünden (model "doku = arka plan" kestirmesini öğrenmesin).
-- **Bölme oturum bazında** (~%70/15/15): aynı uçuştan kesilmiş klipler aynı tarafta kalır.
-- **Etiket temizliği (E4-1):** train iki parçaya bölünüp out-of-fold modellerle puanlandı; 430
-  kırpıntı çıkarıldı (130 görsel olarak nesne, 164 hareketinden nesne, 136 hedef pencerede ama
-  merkezde değil; `data/manifests/exclude_v1.csv`).
-- **Eğitim:** YOLO11n-cls (ImageNet ön eğitimli), 96 px, 60 epoch, kosinüs, erken durdurma kapalı
-  (val top1 komşu epoch'larda 0,29'a kadar oynuyordu); küçük hedef için augmentasyon kararları:
-  silme yok, RandAugment yok, dikey ayna yok, yalnız parlaklık değişimi (`hsv_v 0.4`); `cls_pw 0.5`
-  (`configs/e4_full.yaml`).
-- **Performans tablosu (kart, 12 Ara, klip 141109 720p30):**
+Sınıflandırıcı, Halmstad drone-detection-dataset'in görünür bant videolarından (640×512) kesilen
+kırpıntılarla eğitildi (bölüm 12). 285 videonun 235'i kullanıldı: 114 dron, 51 kuş, 47 uçak, 23
+helikopter. Çıkarılanlar: üçüncü taraf içeriği olan 49 YouTube klibi ve kare sayısı etiket sayısını
+tutmayan 1 video (`data/manifests/halmstad_v.csv`).
 
-  | Ayar | Canlı total p95 | Dosya modu | Not |
-  |---|---|---|---|
-  | 64 aday, tam çözünürlük | 1088 ms | — | eski varsayılan |
-  | **8 aday, yarım çözünürlük, 3 iş parçacığı** | **~168 ms (~6,3 kare/s)** | 103 ms | seçilen |
+Kırpıntılar karttaki hattın aynısıyla üretildi; yani model, kartta göreceği türden girdiyle eğitildi:
 
-  Fark: canlıda 720p H.264 çözme işlemciyi paylaşıyor. Sıcaklık 50–59 °C. Laptop MJPEG yayını
-  10,12 fps, en büyük boşluk 127,6 ms.
-- **FP32 / INT8:** INT8'de dron recall 0,961 → 0,859; INT8 elendi, FP32 kaldı.
-- **8 / 64 aday** (`tools/compare_cands.py`, telefon klipleri): 189 izin 153'ü 8 adayda kayboluyor;
-  çoğu bulut/çatı yanlış alarmı, ama 2–4 px kuşlar da kayboluyor ve martı izleri parçalanıyor.
-  Yine de 8: hız kazancı daha önemli.
-- **Piksel boyutuna göre başarı ve kuş ↔ dron karışması:** `tools/eval_cls.py` ikisini de üretiyor
-  (boyut dilimi < 8 / 8–16 / 16–32 / 32–64 / > 64 px recall; 4×4 karışıklık matrisi; kuş→dron,
-  dron→kuş oranları). Çıktılar Dell'de: `eval_test.txt`, `confusion_test.png`, `errors_test.jpg`.
+- **Hedef kırpıntıları:** etiket kutusuna düşen en güçlü aday, karttaki aday üreticinin o hedefi
+  nasıl konumlayacaksa öyle kesildi (aday yoksa kutunun içindeki leke ölçülerek).
+- **Arka plan kırpıntıları:** kutulardan uzak adaylar, yani aday üreticinin **gerçekten üreteceği**
+  yanlış alarmlar. Bunların belli bir oranı bilerek düz gökyüzünden seçildi. Hedeflerin çoğu düz
+  gökte, adayların çoğu ise ağaç ve bina dokusunda çıkıyordu; denge kurulmasa model "doku varsa arka
+  plan" diye bir kısayol öğrenirdi.
 
-**Kaynaklar:** devir notu §4; gozcu-model `configs/e4_full.yaml`, `data/manifests/`,
-`tools/eval_cls.py`, `tools/compare_cands.py`.
+Veri **oturum bazında** bölündü (~%70 eğitim, %15 doğrulama, %15 test). Aynı uçuştan kesilmiş ardışık
+klipler neredeyse aynı görüntüleri içeriyor; video bazında bölmek, modelin test sahnesini eğitimde
+görmesi demek olurdu.
 
-**Doğrulanmalı**
-- Dell'de v1 modelinin (`gozcu_v1_cls96_fp32_b8.tflite`'ın kaynağı olan koşu) `eval_test.txt`'si
-  var mı; hangi koşu adı ve hangi bölme (test) olduğu.
-- 0,961 / 0,859, 12 Aralık'ta laptopta yapılan INT8 export'unun özet çıktısından; hangi test
-  kümesiyle ölçüldüğü özet dosyasından okunup metne yazılacak (dosyayı Emir verecek).
-- v1 eğitiminde AOT ya da Drone-vs-Bird kullanıldı mı? Repoda yalnız Halmstad'dan kırpıntı üreten
-  betik var; kullanılmadıysa bölüm 12'den de çıkarılır.
+**Etiket temizliği.** Arka plan sınıfına karışmış etiketsiz kuşları ve dronları bulmak için eğitim
+verisi iki parçaya bölündü. Her parça, onu hiç görmemiş bir modelle puanlandı (*out-of-fold*).
+Şüpheliler gözle incelendi ve 430 kırpıntı çıkarıldı: 130'u görsel olarak açıkça bir nesne, 164'ü
+komşu karelerde yer değiştirdiği için nesne, 136'sı hedef pencerede ama merkezde değil
+(`data/manifests/exclude_v1.csv`).
+
+### Eğitim
+
+| Ayar | Değer | Neden |
+|---|---|---|
+| Model | YOLO11n-cls, ImageNet ön eğitimli | En küçük Ultralytics sınıflandırıcısı; kartta batch 8 |
+| Giriş | 96×96, gri (3 kanala kopyalanır) | Hız ile küçük hedefin ayrıntısı arasında orta değer |
+| Süre | 60 epoch, kosinüs öğrenme hızı, erken durdurma kapalı | Doğrulama doğruluğu komşu epoch'larda 0,29'a kadar oynuyordu; erken durdurma bu gürültüye kanıp çok erken duruyordu |
+| Rastgele silme, RandAugment | kapalı | 5 piksellik bir kuşu tamamen silebilir ya da bozabilir |
+| Dikey ayna | kapalı | Gökyüzünde ışık yukarıdan gelir |
+| Yatay ayna | açık | Gökte sağ ve sol simetrik |
+| Parlaklık değişimi | `hsv_v 0.4` | Farklı güneş ve bulut koşulları |
+| Sınıf ağırlığı | `cls_pw 0.5` | Az olan kuş sınıfı daha ağır, çok olan arka plan daha hafif |
+
+Tarif: gozcu-model `configs/e4_full.yaml`. Ultralytics 8.4.220.
+
+### Kartta hız (12 Aralık)
+
+UNO Q 4 GB'ta, 720p 30 fps bir telefon klibiyle (141109):
+
+| Ayar | Canlı, toplam p95 | Dosyadan, toplam p95 |
+|---|---|---|
+| 64 aday, tam çözünürlükte aday üretimi (ilk ayar) | 1088 ms | — |
+| **8 aday, yarım çözünürlük, 3 iş parçacığı (seçilen)** | **~168 ms (~6,3 kare/s)** | **103 ms** |
+
+"Canlı" ölçümde klip kamera hızında oynatılıyor ve 720p H.264'ü arka planda çözmek işlemciyi algıyla
+paylaşıyor; aradaki farkın nedeni bu. İşlemci sıcaklığı 50–59 °C arasında kaldı. Sonuç ≥ 8 Hz
+hedefinin altında; bölüm 9 ve 10'da bunu açıkça yazıyoruz.
+
+### Hız ve doğruluk kararları
+
+- **FP32, INT8 değil.** INT8'e çevrilen modelde dron recall'u 0,961'den 0,859'a düştü. Uçuş
+  güvenliğinde en pahalı hata kaçırılan bir dron olduğu için FP32'de kalındı; hız başka yerden
+  kazanıldı.
+- **8 aday, yarım çözünürlük.** Aynı telefon kliplerinde eski ayarın (64 aday, tam çözünürlük)
+  gördüğü 189 izin 153'ü yeni ayarda kayboluyor. Bunların çoğu bulut ve çatı kaynaklı yanlış alarm,
+  yani kaybolması iyi. Ama 2–4 piksellik kuşlar da kayboluyor ve martı izleri parçalanıyor
+  (`tools/compare_cands.py`). Hızdaki ~6 katlık kazanç için bu bedel kabul edildi.
+- **Eğitim ve kart aynı ön işlemle.** Kırpıntının 128'den 96'ya küçültülmesi Pillow ile yapılıyor,
+  çünkü OpenCV'nin küçültmesi test kırpıntılarında tahminlerin %1,4'ünü değiştiriyordu (bölüm 5).
+
+### Piksel boyutuna göre başarı ve kuş ↔ dron karışması
+
+`tools/eval_cls.py` modeli test bölmesinde şu ölçülerle değerlendiriyor: hedef boyu dilimlerine
+göre recall (< 8, 8–16, 16–32, 32–64, > 64 piksel), arka planın gökyüzü ve doku zemininde ayrı yanlış
+alarm oranı, 4×4 karışıklık matrisi ve kuş → dron, dron → kuş oranları. Yalnız toplam doğruluğa
+bakmak yanıltıcı olurdu: arka plan çoğunlukta olduğu için her şeye "arka plan" diyen bir model bile
+yüksek doğruluk alırdı.
+
+> **Yayından önce (Dell'den gelecek):**
+> - v1 modelinin `eval_test.txt` ve `confusion_test.png` çıktısı: boyut dilimi tablosu, karışıklık
+>   matrisi ve kuş ↔ dron oranları buraya girecek.
+> - 0,961 → 0,859'un geldiği INT8 export özeti: hangi kümede ölçüldüğü yazılacak.
+> - v1 eğitiminde Halmstad dışında veri seti kullanıldıysa "Veri ve etiketler"e eklenecek.
+
+**Kod:** gozcu-model `tools/build_crops_halmstad.py`, `tools/make_folds.py`, `tools/apply_exclude.py`,
+`configs/e4_full.yaml`, `tools/eval_cls.py`, `tools/compare_cands.py`, `tools/export_board.py`.
 
 ---
 
@@ -553,33 +594,98 @@ uçmadan önce zarfı yeniden denetliyor, anahtar INHIBIT'teyse operatörün ona
 
 ---
 
-## 8. Test yöntemi (HITL) `[KISMEN]`
+## 8. Test yöntemi `[KISMEN]`
 
-**Amaç:** Hangi iddianın hangi düzenekte sınandığını ayırmak; okuyucu sonuçları doğru okusun.
+Bir İHA güvenlik sistemini doğrudan uçuşta denemek hem riskli hem de bu yarışmanın süresinde mümkün
+değil. Gözcü bu yüzden üç katmanda sınandı. Her katmanın neyi ölçtüğünü ve **neyi ölçmediğini**
+ayrı yazıyoruz; bölüm 9'daki her sonuç bu katmanlardan birine dayanıyor.
 
-**İçerik notları** — üç katman, her biri neyi ölçtüğü ve neyi **ölçmediği** ile:
-1. **Bilgisayarda:** birim ve uçtan uca testler (gozcu-gcs'te 333 test, `ace8780`); sahte kamera +
-   sahte router ile uçtan uca gecikme p50 71 ms, p95 117 ms, kayıp yok. Yalnız mantık testi, kart değil.
-2. **SITL karşılaşma kampanyası** (`tools/encounters.py`, ArduPlane V4.7.3): 54 karşılaşma =
-   3 tür (kafa kafaya, yandan kesen, arkadan yetişen) × 3 hedef (hafif uçak 10 m / 25–40 m/s,
-   büyük dron 3 m / 15–25 m/s, küçük dron 0,5 m / 8–15 m/s) × 6. Hedefler, kaçınma olmasa
-   0–20 m'den geçecek şekilde kurulur. İzler geometriden gelir ama algının sınırları bilerek konur:
-   görüş alanı ve ufuk, ≥ 4 px'te görülme, 0,35 s onay, Tracker'ın τ kuralının aynısı, 0,25 s
-   gecikme. **Ölçtüğü:** karar ve kaçınma zinciri gerçek otopilotta. **Ölçmediği:** algının kendisi.
-3. **HITL:** SITL ⇄ mavlink-router ⇄ USB-TTL ⇄ kartın MCU'su; MPU'da gerçek algı, laptop kamerası
-   telefondaki yaklaşan hedef videosunu çeker. Gecikme: MCU D8'i rastgele yakar, kamera görür,
-   MCU kendi saatiyle ölçer (kamera + Wi-Fi + çözme + algı + Bridge). Güvenli mod: algı sürecini
-   (`kill -STOP`) ve laptop yayınını (`pkill -STOP ffmpeg`) dondurarak.
-- Diyagram: üç katmanın kutu şeması + HITL bağlantı şeması; HITL fotoğrafı ölçüm günü.
+```mermaid
+flowchart TB
+    A["1 · Bilgisayarda<br/>birim ve uçtan uca testler<br/>mantık doğru mu?"] --> B
+    B["2 · SITL karşılaşma kampanyası<br/>gerçek otopilot, sanal hedef<br/>karar ve kaçınma işe yarıyor mu?"] --> C
+    C["3 · Masada HITL<br/>gerçek kart, simüle uçak<br/>kartta zamanlamalar tutuyor mu?"]
+```
 
-**Kaynaklar:** `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/README.md`,
-`docs/olcum_gunu.md`.
+### 1. Bilgisayarda
 
-**Not:** Kampanyadaki kamera görüş açısı (70°) bir varsayım; laptop kamerasının HFOV ölçümü
-12 Aralık'taki kapsam daraltmasında bilerek bırakıldı (Dell'de ~10 dk'lık iş, yapılırsa sayı
-buraya girer, yapılmazsa metinde "varsayım" diye yazılır).
+- **Testler:** gozcu-gcs'te 333 test (yer istasyonu, MCU'nun C++ kodu ve Python ikizi, Bridge
+  bağlantısı, gecikme ölçerin aritmetiği; tarayıcı kodunun 50 testi dahil).
+- **Uçtan uca gecikme, kartsız:** gerçek `perception.py`, LED'i yanıp sönen bir 10 fps MJPEG yayını
+  ve router'ın yerine geçen bir program. 51 LED değişiminde p50 71 ms, p95 117 ms, kayıp yok. Bu
+  yalnız ölçüm zincirinin mantığını doğruluyor; laptopta bir kare ~13 ms işleniyor, kartta ~170 ms.
+- **MCU kodu SITL'e karşı:** `mcu/host/`, MCU'nun C++ kodunu olduğu gibi bilgisayarda derleyip
+  gerçek ArduPlane SITL'i MCU'nun portundan uçuruyor.
 
-**Doğrulanmalı:** Test sayısı yayından önce testler yeniden koşularak güncellenecek.
+**Ölçmediği:** kartın gerçek hızı ve gerçek zamanlamaları.
+
+### 2. SITL karşılaşma kampanyası
+
+`tools/encounters.py`, MCU'nun karar ve kaçınma mantığını gerçek bir otopilota karşı 54 kez uçuruyor
+(ArduPlane 4.7.3 SITL). Uçak 100 m'de, 8 km'lik düz kenarlı bir pist görevinde. Düz bir kenarda
+sanal bir hedef başlatılıyor:
+
+| | |
+|---|---|
+| Karşılaşma türleri | kafa kafaya, yandan kesen, arkadan yetişen |
+| Hedefler | hafif uçak (10 m, 25–40 m/s), büyük dron (3 m, 15–25 m/s), küçük dron (0,5 m, 8–15 m/s) |
+| Tekrar | her tür × hedef için 6, toplam 54 |
+| Kaçınma olmasa | hedef 0–20 m'den geçecek şekilde kuruluyor |
+
+Hedefin izleri geometriden geliyor, ama algı hattının sınırları bilerek içine konuyor. Böylece sonuç
+gerçek sistem için bir şey ifade ediyor:
+
+- Hedef yalnız kameranın görüş alanında ve gökyüzüne karşı görülüyor (gökyüzü maskesi ufkun altını
+  atıyor), en az 4 piksel olduğunda. 4 pikselden küçükler yarım çözünürlükte kayboluyordu
+  (telefon kliplerinde ölçüldü).
+- İz 0,35 s görüldükten sonra raporlanıyor (~6 Hz'de 3 karenin 2'si).
+- τ, Tracker'ın kuralının aynısıyla hesaplanıyor: 1,5 s'lik pencere, Theil-Sen eğimi, %10 büyüme
+  şartı, 10 pikselden küçükte "bilinmiyor".
+- Her şey 0,25 s gecikmeyle ve açılarda küçük bir gürültüyle raporlanıyor.
+
+**Ölçtüğü:** karar ve kaçınma zincirinin, gerçek bir otopilotun gerçek uçuş dinamiğiyle ne kadar
+mesafe kazandırdığı. **Ölçmediği:** algının kendisi. Kampanyadaki kamera ideal: yanlış alarm yok, sınıf
+hatası yok ve görüş açısı varsayılan 70°.
+
+### 3. Masada HITL (hardware in the loop)
+
+```mermaid
+flowchart LR
+    SITL["ArduPlane SITL<br/>(bilgisayar)"] <--> MR["mavlink-router<br/>(bilgisayar)"]
+    MR <--> GCS["Yer istasyonu"]
+    MR <-->|"USB-TTL<br/>Serial1"| MCU["UNO Q · MCU"]
+    PHONE["Telefonda<br/>yaklaşan hedef videosu"] -.-> CAM["Laptop kamerası"]
+    CAM -->|"Wi-Fi, MJPEG 10 fps"| MPU["UNO Q · MPU<br/>perception.py"]
+    MPU -->|Bridge| MCU
+```
+
+Kart masada duruyor ama simüle uçağı gerçekten uçuruyor. Uçak SITL'de, mavlink-router onu yer
+istasyonuna ve bir USB-TTL dönüştürücü üzerinden MCU'nun Serial1'ine bağlıyor. MCU, bir uçakta
+otopilotla nasıl konuşacaksa öyle konuşuyor. MPU'da gerçek algı çalışıyor; laptop kamerası, telefonda
+oynatılan yaklaşan hedef videosunu çekip karta yayınlıyor.
+
+Bu düzende iki zamanlama doğrudan kartta ölçülüyor (`docs/olcum_gunu.md`):
+
+- **Kameradan karara gecikme:** ayrı bir ölçüm sketch'i, D8'deki LED'i 0,8–1,5 s arası rastgele
+  aralıklarla yakıp söndürüyor. Kamera LED'i görüyor, algı her karede LED bölgesinin parlaklığını
+  Bridge'den gönderiyor, MCU da "LED değişti → MPU gördü" süresini **kendi saatiyle** ölçüyor.
+  Ölçülen zincir: kamera, Wi-Fi yayını, çözme, algının tamamı ve Bridge. Rastgele aralık, LED'in
+  karelerle aynı ritme girmesini önlüyor. 100 değişimden p50, p95 ve en kötü değer çıkıyor.
+- **Güvenli moda geçiş:** algı süreci `kill -STOP` ile dondurulduğunda MPU susuyor, laptoptaki yayın
+  `pkill -STOP` ile dondurulduğunda algı bayatlıyor. MCU her seferinde son mesajdan ne kadar sonra
+  fark ettiğini yazıyor ve D5'i yakıyor. Bu bir üst sınır: MCU, MPU'nun ne zaman donduğunu değil, onu
+  en son ne zaman duyduğunu biliyor.
+
+Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi gecikmesini ekler. Bu yüzden
+ölçümü MCU'nun kendisi yapıyor.
+
+**Ölçmediği:** gerçek uçuş (titreşim, gerçek pozlama, uçağın dönüşü) ve kartın kendi kamerası.
+
+> **Yayından önce:** HITL düzeninin fotoğrafı (ölçüm günü). Test sayısı yayından önce testler
+> yeniden koşularak güncellenecek. Hub mermaid'i işlemiyorsa iki diyagram resim olarak eklenecek.
+
+**Kod:** gozcu-gcs `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/host/`,
+`mcu/latency_test/`, `docs/olcum_gunu.md`.
 
 ---
 
@@ -612,6 +718,8 @@ buraya girer, yapılmazsa metinde "varsayım" diye yazılır).
 | AUTO'ya dönüş | 54/54 | 54/54 (CPA'dan ~2 s sonra) |
 | Kaçınmada rotadan sapma (medyan) | 181 m | 251 m |
 
+- Bütün karşılaşmalarda (öneri olsun olmasın) NMAC 1,10'da 48/54; tablo satırı "21/27" yalnız
+  öneri yapılan karşılaşmaları sayıyor. Metinde ikisi de anlamıyla yazılacak (bölüm 10).
 - Zayıf hücreler açıkça yazılır: yandan kesen hafif uçak 6'nın 5'inde görüş alanına girmiyor;
   kafa kafaya küçük dron 6'nın 4'ünde τ yok, 2'sinde görülmedi (son ana kadar < 10 px); kafa kafaya
   büyük dron öneri 5 s önce, en yakın geçiş 6 → 90 m ama yine NMAC.
@@ -627,49 +735,191 @@ buraya girer, yapılmazsa metinde "varsayım" diye yazılır).
 
 ---
 
-## 10. Sınırlamalar `[KARTSIZ]`
+## 10. Sınırlamalar `[YAZILDI]`
 
-**Amaç:** Neyin kanıtlanmadığını okuyucu bizden duysun.
+Neyin kanıtlanmadığını okuyucu bizden duysun diye bu bölüm var. Sıralama, sonucu en çok etkileyenden
+başlıyor.
 
-**İçerik notları**
-- **Hız:** canlıda 6,3 kare/s, ≥ 8 Hz hedefinin altında. Neden: laptop kamerası 10 fps + MJPEG/H.264
-  çözme maliyeti işlemciyi algıyla paylaşıyor; dosya modunda ~10 kare/s. Yapılabilecekler:
-  donanımsal çözme, daha düşük çözünürlük, INT8'in doğruluk kaybını gidermek.
-- **Kamera ve sahne:** test görüntüsü laptop kamerasının Wi-Fi yayını; hedef telefondaki video.
-  Uçuşta, titreşimde, gerçek pozlamada denenmedi. Kamera HFOV'u varsayım (70°).
-- **Gökyüzü maskesi:** düz uçuş ve ileri bakan kamera varsayımı; yatışta ufuk döner, maske
-  döndürülmüyor. Ufkun altındaki (yer zeminindeki) hedefler aranmıyor. Telefon kliplerinde çatı/bina
-  kaynaklı yanlış öneriler sürüyor.
-- **Küçük hedefler:** 8 aday sınırı 2–4 px kuşları kaçırabiliyor; τ için medyan ≥ 10 px gerekiyor,
-  küçük dron son ana kadar bu boyuta ulaşmayabiliyor.
-- **τ:** ancak ~10,7 s kala ve ~0,7 s yüksek; yandan kesen hedeflerin çoğu görüş alanına hiç girmiyor.
-- **`Tk_RATE`:** v1'de uçağın kendi dönüşü çıkarılmıyor (ham açısal hız).
-- **Veri:** model ağırlıkla tek veri setinden (Halmstad); başka kamera ve iklimde doğruluk ölçülmedi.
-- **Sistem:** gerçek uçuş yok; doğrulama SITL + HITL. Sözleşme v1 taslak. YKİ'de operatör kilidi yok.
+### Kampanyada çoğu karşılaşma hâlâ yakın geçiş
 
-**Kaynaklar:** `gozcu/sky.py` "Bilinen sınırlar", devir notu §4, bölüm 9'daki zayıf hücreler.
+Karşılaşma kampanyasında (bölüm 8, 9) Gözcü kaçınırken bile 54 karşılaşmanın 48'i NMAC sayıldı. NMAC'i
+tamamen önleyen tek durum kafa kafaya gelen hafif uçak (6'da 0); orada öneri çarpışmadan ~9 s önce
+geliyor ve en yakın geçişin medyanı 202 m. Diğer durumlarda Gözcü mesafeyi açıyor ama 152 m'ye
+yetmiyor. Örneğin kafa kafaya büyük dronda planlanan 6 m'den medyan 90 m'ye, arkadan yetişen büyük
+dronda 11 m'den 94 m'ye çıkıyor. Nedenleri tek tek:
+
+- **Görüş alanı:** tek, ileri bakan bir kamera var (varsayılan 70° yatay görüş). Yandan kesen hafif
+  uçak 6 karşılaşmanın 5'inde, yandan kesen büyük dron 3'ünde görüş alanına hiç girmedi.
+- **Küçük hedef:** küçük dron (0,5 m) son ana kadar 10 pikselin altında kalıyor, τ "bilinmiyor"
+  kalıyor. Kafa kafaya küçük dronda 6 karşılaşmanın 4'ünde τ hiç çıkmadı, 2'sinde hedef hiç görülmedi.
+- **Geç τ:** τ ancak gerçek τ ~10,7 s'ye inince görünüyor ve ~0,7 s yüksek; üstelik hedefin önce 10
+  piksele ulaşması gerekiyor. 3 m'lik büyük dron bu boya 10 m'lik hafif uçaktan çok daha geç ulaşıyor,
+  kafa kafaya gelişte öneri yalnız ~5 s önce geliyor.
+- **Manevra:** 60° dönüş ve ±40 m, hızlı yaklaşan bir hedeften 152 m açmaya her zaman yetmiyor.
+
+Kampanyadaki kamera ayrıca ideal: yanlış alarm, sınıf hatası ve kaçırılan kare yok. Gerçek algıyla
+sonuçlar daha kötü olabilir.
+
+### Hız hedefin altında
+
+Kartta canlı algı ~6,3 kare/s; taahhüt edilen ≥ 8 Hz'in altında. Algının kendisi kartta kare başına
+~103 ms (~10 kare/s) sürüyor. Canlıda aradaki fark, görüntüyü çözmenin (720p H.264 ya da laptoptan
+gelen MJPEG) aynı dört çekirdeği algıyla paylaşması. Kamera zaten 10 fps'de sınırlı. Yapılabilecekler:
+donanımsal video çözme, kartın kendi kamerasından daha düşük çözünürlükte okuma, INT8'in dron
+recall'unu düşürmeyen bir nicemleme (bölüm 6).
+
+### Test düzeni uçuş değil
+
+- **Gerçek uçuş yok.** Doğrulama SITL ve masada HITL'den ibaret; titreşim, gerçek pozlama, güneşe
+  bakış ve uçağın kendi dönüşü denenmedi.
+- **Kamera kartın değil.** Görüntü laptop kamerasından Wi-Fi ile geliyor, hedef telefonda oynatılan
+  bir video. Ekran ve kamera τ'yu değiştirmiyor (τ büyüme oranından geliyor), ama hedefin piksel boyunu
+  ve kontrastını değiştiriyor.
+- **Görüş açısı varsayım.** Hem algı hem kampanya 70° yatay görüş açısıyla hesaplıyor; laptop
+  kamerasınınki ölçülmedi.
+
+### Algı
+
+- **Gökyüzü maskesi** düz uçuşu ve ileri bakan kamerayı varsayıyor. Büyük yatışta ufuk döner, maske
+  döndürülmüyor. Ufkun altında, yer zemininde uçan hedefler hiç aranmıyor. Telefon kliplerinde çatı ve
+  bina kaynaklı yanlış öneriler hâlâ var (141551, 141604).
+- **8 aday ve yarım çözünürlük** 2–4 piksellik kuşları kaçırabiliyor, martı izlerini parçalayabiliyor
+  (bölüm 6).
+- **`Tk_RATE`** v1'de uçağın kendi dönüşü çıkarılmadan hesaplanıyor. MCU'ya gitmiyor ve hiçbir karar
+  ona dayanmıyor; ama takipçi, yaklaşmayan izleri sıralarken ona bakıyor (bölüm 5) ve uçak dönerken bu
+  sıralama yanılabilir.
+- **Veri** ağırlıkla tek bir veri setinden (Halmstad: İsveç, gündüz, en fazla 200 m'deki dronlar).
+  Başka kamera, ışık ve iklimde doğruluk ölçülmedi.
+
+### Sistem
+
+- **Mesaj sözleşmesi** v1 bir taslak.
+- **Yer istasyonunda operatör kilidi yok.** Varsayılan olarak yalnız kendi bilgisayarından erişilebilir,
+  ama sayfasını açabilen herkes komut gönderebilir.
+- **Tek kamera, tek hedef.** MCU yalnız en tehlikeli izi alıyor; aynı anda iki tehdit için bir
+  koordinasyon yok.
+
+> **Yayından önce:** ölçüm günü (A1–A4, B1–B4) yeni bir sınırlama gösterirse buraya eklenecek.
+
+**Kaynaklar:** gozcu-gcs `docs/kampanya/kampanya_g110.txt`; gozcu-model `gozcu/sky.py`; bölüm 5, 6, 8.
 
 ---
 
 ## 11. Kendin kur `[KISMEN]`
 
-**Amaç:** Başka biri sistemi baştan kurup aynı ölçümleri alabilsin.
+Bu bölüm, Gözcü'yü masada, simüle bir uçakla kurup bölüm 9'daki ölçümleri yeniden almak için gereken
+adımları sırayla veriyor. Her adımın sonunda neyin görülmesi gerektiği yazıyor; bir adım tutmuyorsa
+sonrakine geçmeyin.
 
-**İçerik notları** — sıra:
-1. Kart: `gozcu-model` klonla, `bash board/setup.sh` (`.venv-board`),
-   `gh release download v1-model -D models/v1`.
-2. Laptop kamerası yayını (`board/README.md` döngüsü) → kartta `perception.py --source http://…`.
-3. MCU: App Lab'de ana sketch + `gozcu_link.h` + `avoid.h/.cpp`; `python board/bridge_out.py --check`
-   beklenen: `gozcu_trk: the sketch answered`, `heartbeats: ~60 sent, 0 failed`.
-4. YKİ: `gozcu-gcs` klonla, `./start.sh`.
-5. Simülasyon: `sim/README.md` (ArduPilot, Gazebo Harmonic, SITL_Models yaması); HITL için
-   mavlink-router'da MCU uç noktası (`AllowMsgIdOut = 0,30,33,74,76,77`, `docs/message_contract.md`).
-6. Ölçümler: `docs/olcum_gunu.md` A ve B bölümleri.
-- Hub *Software & Tools*: Arduino App Lab, Python 3.13 (kart), LiteRT, OpenCV, ArduPilot SITL,
-  Gazebo Harmonic, mavlink-router, FastAPI (YKİ).
+### Gerekenler
 
-**Doğrulanmalı:** Ana sketch (arkadaşın App Lab app'i) henüz hiçbir repoda yok. Karar (12 Ara):
-arkadaştan gozcu-gcs'te `mcu/main/` altına eklemesi istenecek; gelince 3. adım ona bağlanır.
+**Donanım:** Arduino UNO Q 4 GB, USB-C hub, 5 LED ve dirençleri, bir anahtar (ARM/INHIBIT), 3,3 V lojik
+bir USB-TTL dönüştürücü (MCU pinleri 3,3 V), breadboard ve kablolar, 720p MJPEG verebilen bir kamera
+(testlerde laptop kamerası). Bağlantılar bölüm 4'teki pin tablosunda.
+
+**Bilgisayar:** Ubuntu 24.04 (Python 3.12), `ffmpeg`, Arduino App Lab, ArduPilot SITL (ArduPlane
+4.7.3 ile denendi), mavlink-router. Kart ve bilgisayar aynı Wi-Fi ağında olmalı.
+
+### 1. Kartta algı
+
+Kartın Linux tarafında, bir terminalde:
+
+```bash
+git clone https://github.com/EmirAkay-007/gozcu-model.git && cd gozcu-model
+bash board/setup.sh                                 # .venv-board: NumPy, OpenCV, LiteRT, msgpack, Pillow
+source .venv-board/bin/activate
+gh release download v1-model -D models/v1           # model kodla gelmez, Release'te durur
+```
+
+Beklenen: `models/v1/` içinde `gozcu_v1_cls96_fp32_b8.tflite`.
+
+### 2. Kamera yayını
+
+Bilgisayarda, ayrı bir terminalde açık kalacak bir döngü. Kamerayı 10 fps MJPEG olarak yayınlar;
+neden böyle olduğu bölüm 5'te:
+
+```bash
+v4l2-ctl -d /dev/video0 -c exposure_dynamic_framerate=0 -c power_line_frequency=1
+while true; do
+  ffmpeg -hide_banner -loglevel warning -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
+         -vf "select='isnan(prev_selected_t)+gte(t-prev_selected_t\,0.099)'" -fps_mode vfr \
+         -c:v mjpeg -q:v 3 -f mpjpeg -listen 1 http://0.0.0.0:8090/cam.mjpg
+  sleep 0.5
+done
+```
+
+Kartta, bilgisayarın IP adresiyle algıyı dene:
+
+```bash
+python board/perception.py --source http://<BILGISAYAR-IP>:8090/cam.mjpg \
+       --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --duration 30 --out -
+```
+
+Beklenen: her kare için bir JSON satırı; 30 s sonra kare hızı ve gecikmenin özeti.
+
+### 3. MCU
+
+Arduino App Lab'de yeni bir app açın. Sketch klasörüne gozcu-gcs'ten `mcu/gozcu_link.h`, `mcu/avoid.h`
+ve `mcu/avoid.cpp`'yi koyun. Sketch'in otopilotla konuşan kısmı için `mcu/example.ino` bir rehber:
+otopilotun mesajlarını okuma, kaçınma komutları ve LED'ler orada; birleşme yerleri `YOUR SKETCH` diye
+işaretli. Sketch çalışırken kartta Bridge'i deneyin:
+
+```bash
+python board/bridge_out.py --check
+```
+
+Beklenen: `gozcu_trk: the sketch answered` ve `heartbeats: ~60 sent, 0 failed`.
+
+### 4. Yer istasyonu ve simülasyon
+
+```bash
+git clone https://github.com/EmirAkay-007/gozcu-gcs.git && cd gozcu-gcs
+./start.sh                                          # ilk çalıştırma kurar; sonra http://127.0.0.1:8000
+```
+
+SITL kurulumu `sim/README.md`'de. HITL'de mavlink-router; SITL'i, yer istasyonunu ve MCU'nun bağlı
+olduğu USB-TTL'i birbirine bağlıyor. MCU'nun uç noktasında yalnız MCU'nun ihtiyaç duyduğu mesajlar
+geçiyor (`docs/message_contract.md`):
+
+```ini
+[UartEndpoint mcu]
+Device = /dev/ttyUSB0
+Baud = 115200
+AllowMsgIdOut = 0,30,33,74,76,77
+```
+
+Uçağı havalandırıp AUTO'da uçurmak için: `.venv/bin/python -E tools/sitl_auto.py` (SITL'e hangi
+adresten bağlanacağı `--conn` ile verilir).
+
+### 5. Kamerasız kaçınma
+
+Algıyı devreye sokmadan önce kaçınmanın kendisini deneyin:
+
+```bash
+python board/bridge_out.py --fake-threat 12
+```
+
+Beklenen: τ 10 s'ye inince yön LED'leri yanar, SITL'de uçak döner, sanal hedef "geçince" önceki
+moduna döner. `--from above` ile hedef yukarıdan gelir; uçak eve göre 70 m'nin altındaysa MCU alçalmayı
+reddeder ve ortadaki LED yanar.
+
+### 6. Ölçümler
+
+Bölüm 9'daki ölçümlerin hepsi, komutları ve beklenen çıktılarıyla `docs/olcum_gunu.md`'de: önce ayrı
+bir ölçüm sketch'iyle gecikme ve güvenli mod (A1–A4), sonra ana sketch'le demo çekimleri (B1–B4).
+
+### Project Hub için *Software & Tools*
+
+Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim), ArduPilot SITL, mavlink-router, FastAPI.
+
+> **Yayından önce:**
+> - Ana sketch hiçbir repoda yok; arkadaştan gozcu-gcs `mcu/main/` altına eklemesi istenecek. Gelince
+>   3. adım ona bağlanacak, MAVLink C kütüphanesinin App Lab'e nasıl eklendiği de yazılacak.
+> - HITL'in tam mavlink-router yapılandırması (SITL ve yer istasyonu uç noktaları) ölçüm gününden
+>   sonra eklenecek.
+> - Üçüncü taraf bir pinout rehberine göre Serial1 (D0/D1) Zephyr'in konsol mesajlarını da taşıyor;
+>   MAVLink hattında buna rastlanıp rastlanmadığı HITL'de kontrol edilmeli.
+> - USB-C hub'ın ve kameranın model adı.
 
 ---
 
