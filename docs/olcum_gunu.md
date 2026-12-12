@@ -5,7 +5,7 @@ Kartla çalışabileceğimiz tek oturum. Amaç: taahhüt edilen ölçümleri ve 
 Her bölümün sonunda **kaydedilecekler** yazıyor; gün bitmeden hepsi Drive'a.
 
 Sıra, sketch'i en az kez değiştirecek şekilde: önce ölçüm sketch'i (A), sonra ana sketch (B).
-Tahmini süre: A ~45 dk, B ~65 dk.
+Tahmini süre: A ~45 dk, B ~65 dk, C ~30 dk.
 
 ## 0. Önceden hazır olacaklar
 
@@ -164,8 +164,36 @@ B2 çalışırken `perception.py`'yi Ctrl+C ile durdur. Beklenen: D5 yanar, YKİ
 Kaydedilecek: ekran kayıtları, telefon videoları, `demo_b2.jsonl`, YKİ'nin kayıtları (masaüstündeki
 "Gözcü GCS logs" klasörü), SITL/MAVProxy log'ları.
 
-## C. Çıkmadan önce
+## C. Yayın için: fotoğraflar ve dosyalar (~30 dk)
+
+Yarışma kılavuzu jüri puanının 35'ini anlatım, kod ve devre şeması ile malzeme listesine veriyor ve
+her aşamanın fotoğraf ya da videoyla gösterilmesini istiyor. Bunların karta bağlı olanları bugün
+alınmazsa sonradan alınamaz. Bütün dosyalar `edeler_` ile başlasın: küçük harf, Türkçe karakter ve
+boşluk yok (kılavuz kuralı).
+
+**Fotoğraflar** (yatay, iyi ışıkta, arka plan sade; telefonla yeterli):
+
+- [ ] `edeler_kapak.jpg`: düzeneğin tamamı tek karede (kart, breadboard, kamera, telefon, ekranda
+      SITL ve YKİ). Kapak görseli olacak; en özenli fotoğraf bu.
+- [ ] `edeler_kablolama_ust.jpg`: breadboard ve kartın pinleri yukarıdan, hangi kablonun hangi pine
+      gittiği okunacak kadar yakın.
+- [ ] `edeler_kart_yakin.jpg`: UNO Q'nun yakın çekimi, bağlı pinler görünür.
+- [ ] `edeler_led_tirman.jpg`, `_alcal`, `_sol`, `_sag`, `_ret`, `_guvenli_mod`: her LED durumu için
+      bir kare (B1, B3, B3b, B4 sırasında çekilebilir).
+- [ ] `edeler_anahtar.jpg` ve `edeler_usb_ttl.jpg`: ARM/INHIBIT anahtarı ve USB-TTL bağlantısı.
+- [ ] `edeler_hitl_masa.jpg`: masa düzeni ve ekran (SITL haritası + YKİ) aynı karede.
+
+**Dosyalar:**
+
+- [ ] **App Lab app'inin ZIP'i**: ana app (ölçüm app'i değil) App Lab'den dışa aktarılsın ya da app
+      klasörü ZIP'lensin; adı `edeler_app_lab_v1.zip`. Hub'a *ADD ARDUINO APP* ile yüklenecek. ZIP
+      açılabilir olsun, gereksiz dosya içermesin, içinde parola ya da anahtar olmasın.
+- [ ] **Parça kontrolü**: malzeme listesindeki her parça kartta gerçekten kullanılan parçayla aynı
+      mı (LED renkleri, direnç değerleri, anahtar tipi, USB-TTL modeli, hub)? Farkları not et.
+
+## D. Çıkmadan önce
 
 - [ ] A1 ÖZET, A2 LATENCY satırı, A3/A4 SAFE MODE satırları bir metin dosyasında
 - [ ] Bütün `.jsonl`, `kare.jpg`, monitör çıktıları, ekran kayıtları ve videolar Drive'da
+- [ ] C bölümündeki fotoğraflar ve App Lab ZIP'i Drive'da
 - [ ] Ana sketch kartta yüklü bırakıldı

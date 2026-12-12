@@ -1,13 +1,14 @@
 # Gözcü: küçük İHA'lar için kamerayla algıla-ve-kaçın (yayın metni)
 
-> **Durum: İSKELET (12 Aralık 2026).** Başlıklar onaylı 12 bölümlük plandır. Her bölümün altında
-> o bölüme girecek içerik, sayıların kaynağı ve açık sorular var. Bölüm yazıldıkça notlar metinle
-> değiştirilir; yayından önce bu dosyada ne `İçerik notları` ne de `doğrulanmalı` kalmalı.
+> **Durum: TASLAK (12 Aralık 2026).** 13 bölümlük plan, yarışma kılavuzunun önerdiği sıraya göre
+> (problem → çözüm → çalışma prensibi → yapım aşamaları → bağlantılar → yazılım mantığı → testler →
+> sonuç). Yazılan bölümler `[YAZILDI]`; diğerlerinin altında içerik notları ve açık sorular var.
+> Yayından önce bu dosyada ne `İçerik notları` ne de `Yayından önce` / `doğrulanmalı` kalmalı.
 
 ## Bu dosya nasıl kullanılır
 
-- **Tek kaynak burası.** Maker Robotistan'a (Türkçe) ve Arduino Project Hub'a (İngilizce) buradan
-  kopyalanır. Önce Türkçe biter, İngilizce çeviri sonra (ayrı dosya: `docs/yayin_en.md`).
+- **Tek kaynak burası.** Arduino Project Hub'a İngilizce (zorunlu; ayrı dosya `docs/yayin_en.md`),
+  maker.robotistan.com'a Türkçe (e-postayla, Word/PDF) buradan gider. Önce Türkçe biter.
 - **Her sayının kaynağı yazılır.** Kaynak bir dosya, bir betiğin çıktısı ya da ölçüm günü kodudur
   (`[A1]` … `[B4]`, bkz. `docs/olcum_gunu.md`). Kaynağı olmayan sayı metne girmez.
 - **Durum etiketleri:** `[KARTSIZ]` şimdi yazılabilir · `[ÖLÇÜM]` ölçüm gününü (17–18 Ara) bekler ·
@@ -20,21 +21,60 @@
 |---|---|---|---|
 | 1 | Özet ve demo videosu | `[ÖLÇÜM]` | B1/B2 çekimleri, kurgu |
 | 2 | Problem | `[YAZILDI]` | yeni SHT-İHA'nın transponder hükmü |
-| 3 | Mimari: "YZ önerir, MCU karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
-| 4 | Donanım ve devre şeması | `[KISMEN]` | fotoğraflar, şema, pinlerin ana sketch'le teyidi |
-| 5 | Algı hattı | `[YAZILDI]` | sky maskesi süresinin kaynağı |
-| 6 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
-| 7 | MCU karar mantığı | `[YAZILDI]` | modların ve kimlik kuralının ana sketch'teki durumu |
-| 8 | Test yöntemi | `[KISMEN]` | HITL düzeninin fotoğrafı |
-| 9 | Sonuçlar ve hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
-| 10 | Sınırlamalar | `[YAZILDI]` | ölçüm gününden gelecek yeni maddeler |
-| 11 | Kendin kur | `[KISMEN]` | ana sketch, HITL'in tam router yapılandırması |
-| 12 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri, arkadaşın adı |
+| 3 | Çözüm ve mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
+| 4 | Yapım aşamaları | `[KISMEN]` | her aşama için bir görsel |
+| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | malzeme listesi, şema, fotoğraflar |
+| 6 | Algı hattı | `[YAZILDI]` | gökyüzü maskesi süresinin kaynağı |
+| 7 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
+| 8 | MCU karar mantığı | `[YAZILDI]` | modların ve kimlik kuralının ana sketch'teki durumu |
+| 9 | Test yöntemi | `[KISMEN]` | HITL düzeninin fotoğrafı |
+| 10 | Sonuçlar ve taahhüt edilen hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
+| 11 | Sınırlamalar | `[YAZILDI]` | ölçüm gününden gelecek yeni maddeler |
+| 12 | Kendin kur | `[KISMEN]` | ana sketch, HITL'in tam router yapılandırması |
+| 13 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri, arkadaşın adı |
 
-**Project Hub eşlemesi.** Hub'daki proje sayfalarında metinden ayrı yapılandırılmış alanlar var:
-*Devices & Components*, *Software & Tools*, *Project description*, *Code* (yayın sırasında
-yeniden bakılacak). Bölüm 4'ün parça listesi *Devices & Components*'a, bölüm 11'in yazılım listesi
-*Software & Tools*'a, iki repo *Code*'a girer; geri kalan her şey *Project description*'dır.
+## Teslim kuralları (yarışma kılavuzu)
+
+**Takvim.** Geliştirme 30 Aralık 2026'da biter; yayın ve değerlendirme 30 Aralık 2026 – 31 Ocak 2027;
+sonuçlar 1–8 Şubat 2027. Respect ve görüntülenme puanı yarışma sonundaki **sıraya** göre verildiği
+için Hub'a 30 Aralık'ta, ilk gün yayınlamak avantaj.
+
+**Puanlama (100).** Her kriterin bu yazıda nerede karşılandığı:
+
+| Kriter | Puan | Nerede |
+|---|---|---|
+| Proje anlatımı ve dokümantasyon | 15 | Bütün yazı; her aşamada fotoğraf, şema ya da video |
+| Özgünlük ve yaratıcılık | 15 | Bölüm 2, 3: "YZ önerir, MCU karar verir"; tek kamerayla τ |
+| Teknik uygulanabilirlik ve çalışan prototip | 20 | Bölüm 1 (video), 9, 10 (HITL ölçümleri) |
+| Arduino UNO Q kullanımı | 10 | Bölüm 3 ("UNO Q neden şart?" kutusu) |
+| Kod ve devre şeması | 15 | Bölüm 5 (şema), *Code* (iki repo + App Lab ZIP'i) |
+| Malzeme listesi (BOM) | 5 | Bölüm 5 (tablo), `edeler_bom.xlsx` |
+| Project Hub: Respect / görüntülenme / yorum | 10 / 7 / 3 | Diğer projelere göre sıra; takım üyelerinin yorumları sayılmaz |
+
+**Project Hub (İngilizce).** Alanlar ve buradan neyin gideceği:
+
+- *Title* ve tek cümlelik tanıtım; *Tags*; kapak görseli (`edeler_kapak.jpg`).
+- *Team members*; *Work attribution*: dış kaynaktan alınan tasarım, kod, içerik ya da destek (ör.
+  Halmstad veri seti, bölüm 13).
+- *Devices & Components*: bölüm 5'teki malzeme listesi, kesin model adlarıyla. UNO Q mutlaka listede;
+  ürün Robotistan kataloğundaysa bağlantı Robotistan ürün sayfasına; kullanılmayan parça yok.
+- *Hardware & Tools*: fiziksel araçlar (havya, multimetre...) ya da "No tools used in this project".
+- *Software & Tools*: bölüm 12'deki liste; kütüphane sürümleri açıklamada.
+- *Project Description*: bu yazının İngilizcesi, blog yazısı gibi.
+- *Code*: iki repo bağlantısı; **App Lab app'inin ZIP'i** (*ADD ARDUINO APP*, adında proje adı ve
+  sürüm). Gizli anahtar, parola yok.
+- *Downloadable files*: devre şeması, BOM, kampanya sonuçları, ayar dosyaları.
+- *Documentation*: demo videosu ve kalıcı, herkese açık bağlantılar.
+
+**maker.robotistan.com (Türkçe, tek e-posta).**
+
+- Konu: `Arduino UNO Q Yarışması – Edeler Takımı – Gözcü Projesi`.
+- Sırasıyla: proje adı, takım adı, takım üyeleri, kısa tanıtım, kategori (Yapay Zekâ), cihaz ve
+  bileşenler, donanım/araçlar, yazılım ve platformlar (Hub'dakilerle aynı), Hub bağlantısı en sonda.
+- Ayrıntılı metin e-postada ya da Word/PDF olarak (bu dosyadan).
+- Bütün dosyalar `edeler_` ile başlar; küçük harf, Türkçe karakter ve boşluk yok (ör.
+  `edeler_kapak.jpg`, `edeler_devre_semasi.pdf`, `edeler_bom.xlsx`, `edeler_video.mp4`,
+  `edeler_app_lab.zip`). Hepsi tek ZIP'te: `edeler_proje_dosyalari.zip`.
 
 ---
 
@@ -46,9 +86,9 @@ yeniden bakılacak). Bölüm 4'ün parça listesi *Devices & Components*'a, böl
 - Tek paragraf özet: UNO Q'nun Linux tarafı (QRB2210) kameradan hava trafiğini bulur, izler ve
   çarpışmaya kalan süreyi (τ) kestirir; mikrodenetleyici (STM32U585) her öneriyi uçuş zarfına göre
   denetler ve otopilota tek komutu o verir. Test: masada kart, SITL'de uçan uçak (HITL).
-- Üç-dört öne çıkan sonuç, bölüm 9'daki tablodan (ölçüm gününden sonra seçilecek). Aday:
-  kafa kafaya hafif uçakta NMAC 6/6 → 0/6 (SITL kampanyası, bkz. bölüm 9).
-- 6,3 kare/s'nin ≥ 8 Hz hedefinin altında kaldığı özette de bir cümleyle söylenir (bölüm 9, 10).
+- Üç-dört öne çıkan sonuç, bölüm 10'daki tablodan (ölçüm gününden sonra seçilecek). Aday:
+  kafa kafaya hafif uçakta NMAC 6/6 → 0/6 (SITL kampanyası, bkz. bölüm 10).
+- 6,3 kare/s'nin ≥ 8 Hz hedefinin altında kaldığı özette de bir cümleyle söylenir (bölüm 10, 11).
 - **Demo videosu (30–60 s), öneri akış:**
   1. 0–5 s: başlık, tek cümle problem.
   2. 5–15 s: masa düzeni (kamera, telefonda yaklaşan hedef videosu, kart, LED'ler) [B2 telefon çekimi].
@@ -99,7 +139,7 @@ güç bütçesine sığmaları zor. Kamera hafif, ucuz ve zaten birçok İHA'da 
 
 - **Hedef küçük:** çarpışma için zaman varken hedef uzaktadır, yani görüntüde birkaç piksel.
 - **Zaman az:** karşı karşıya yaklaşan iki hava aracında karar için yalnız birkaç saniye var
-  (bölüm 9'daki kampanyada öneri çarpışmadan ~9 s önce geliyor).
+  (bölüm 10'daki kampanyada öneri çarpışmadan ~9 s önce geliyor).
 - **Mesafe bilinmiyor:** tek kamera uzaklığı ölçmez; çarpışmaya kalan süre (τ), hedefin görüntüde
   ne hızla büyüdüğünden kestirilmek zorunda.
 - **Hesap gömülü:** bütün bunlar uçağın üstünde, küçük bir kartta, gerçek zamanlı çalışmalı.
@@ -109,7 +149,7 @@ güç bütçesine sığmaları zor. Kamera hafif, ucuz ve zaten birçok İHA'da 
 Gözcü'nün sonuçlarını havacılıkta yerleşik bir ölçütle değerlendiriyoruz: **yakın havada çarpışma**
 (near mid-air collision, NMAC): iki hava aracı arasındaki mesafenin aynı anda yatayda 500 ft'in
 (152,4 m) ve dikeyde 100 ft'in (30,5 m) altına inmesi. Bu eşikler 1969'da FAA'nın NMAC çalışma grubundan geliyor ve
-güvenlik modellemesinde hâlâ kullanılıyor. Bölüm 9'daki karşılaşma kampanyası her karşılaşmayı bu
+güvenlik modellemesinde hâlâ kullanılıyor. Bölüm 10'daki karşılaşma kampanyası her karşılaşmayı bu
 tanımla sayıyor.
 
 ### Gözcü'nün yaklaşımı
@@ -140,7 +180,7 @@ kurulabileceğini göstermek.
 
 ---
 
-## 3. Mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" `[YAZILDI]`
+## 3. Çözüm ve mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" `[YAZILDI]`
 
 Gözcü'nün güvenlik fikri tek cümleye sığıyor: gökyüzündeki nesneyi bulan yapay zekâ yanılabilir,
 bu yüzden uçağa komut veren parça o değildir. Arduino UNO Q'nun iki "beyni" bu ayrımı donanımın
@@ -157,6 +197,13 @@ Bu, havacılıkta *run-time assurance* ya da *Simplex mimarisi* diye bilinen yak
 örneği: davranışı tam doğrulanamayan karmaşık bileşen (öğrenen algı), basit ve denetlenebilir bir
 çekirdeğin (MCU'daki birkaç kural) arkasında durur. Algı ne kadar yanılırsa yanılsın uçağı uçuş
 zarfının dışına, asgari irtifanın altına ya da anahtar INHIBIT'teyken bir manevraya sokamaz.
+
+> **UNO Q neden şart?** Gözcü'nün iki yarısı iki farklı türde bilgisayar istiyor. Algı, Linux
+> üzerinde Python, OpenCV ve bir sinir ağı çalıştırabilecek bir işlemci istiyor. Güvenlik kararı ise
+> Linux donsa bile çalışmaya devam eden, zamanlaması belirli bir mikrodenetleyici istiyor. UNO Q ikisini
+> aynı kartta, arada hazır bir bağlantıyla (Bridge) veriyor. MCU, MPU'yu iki watchdog'la sürekli
+> denetliyor ve otopilota giden tek yolu elinde tutuyor (aşağıda). Aynı yapı başka bir donanımla
+> ancak iki ayrı kart ve aralarında kendi yazacağımız bir bağlantıyla kurulabilirdi.
 
 ```mermaid
 flowchart LR
@@ -210,7 +257,7 @@ nedeni, ikinci durumun birincisinden ayırt edilememesi: kamera donduğunda MPU 
 gönderir.
 
 Güvenli moda kaçınmanın ortasında geçilirse uçak hemen geri çevrilmez: kaçınma, MCU'nun aldığı son
-τ dolana kadar sürer (bölüm 7). Algıyı kaybetmek, uçağı yeniden hedefin yoluna sokmamalı.
+τ dolana kadar sürer (bölüm 8). Algıyı kaybetmek, uçağı yeniden hedefin yoluna sokmamalı.
 
 ### MCU'dan yere: standart MAVLink
 
@@ -229,16 +276,80 @@ bekleyen bir öneriyi onaylar ya da reddeder, ama kaçınma manevrasını hiçbi
 
 ---
 
-## 4. Donanım ve devre şeması `[KISMEN]`
+## 4. Yapım aşamaları `[KISMEN]`
+
+Gözcü tek seferde kurulmadı. Her adım bir öncekinin bıraktığı soruyu cevapladı ve her adımın
+sonunda bir şey ölçüldü; bir sonraki adımın kararı o ölçümden çıktı. Adımlar iki reponun commit
+geçmişinde de bu sırayla duruyor.
+
+### 1. Önce sözleşme ve yer istasyonu (Ekim)
+
+Kartla çalışmaya başlamadan önce, MCU ile yer istasyonunun ne konuşacağı yazılı bir mesaj
+sözleşmesine bağlandı (`docs/message_contract.md`). Yer istasyonu buna göre yazıldı ve sözleşmeyi
+taklit eden sahte bir Gözcü ile SITL'e karşı denendi. Böylece kart devreye girdiğinde yalnız bir
+tarafın gerçek olması gerekiyordu.
+
+### 2. Veri ve model (Kasım)
+
+Halmstad etiketlerini MATLAB gerektirmeden okuyan bir okuyucu, kartla aynı kırpma fonksiyonunu
+kullanan bir kırpıntı üreticisi, ilk eğitim ve Gözcü'ye özel bir değerlendirme betiği yazıldı. İlk
+modelin hatalarının bir kısmı aslında etiket hatasıydı: arka plan sınıfına etiketsiz kuşlar ve
+dronlar karışmıştı. Out-of-fold puanlamayla 430 kırpıntı bulunup çıkarıldı (bölüm 7). Aynı dönemde
+modeli kartta ölçecek bir kit ve LiteRT dışa aktarımı hazırlandı.
+
+### 3. Algı hattı ve gerçek görüntü (Aralık başı)
+
+Telefonla çekilen gökyüzü videoları ilk büyük dersi verdi: en kontrastlı adaylar binalardan ve
+ağaçlardan geliyor, gerçek bir martıyı listenin dışına itiyordu. Gökyüzü maskesi buradan doğdu.
+Ardından takip ve τ, en son da karttaki algı uygulaması (`perception.py`) yazıldı (bölüm 6).
+
+### 4. Kartta hız (12 Aralık)
+
+İlk kart ölçümünde bir karenin işlenmesi 1088 ms (p95) sürüyordu. Aday sayısı 8'e indirildi, adaylar
+yarım çözünürlükte aranmaya başlandı, iş parçacığı sayısı 3'e ayarlandı: ~168 ms. Laptop kamerasını
+karta 10 fps'de yayınlamanın kopya kare üretmeyen yolu da bu adımda bulundu (bölüm 6, 7).
+
+### 5. Karar tarafı: Python'dan MCU'ya (Aralık)
+
+Kaçınma önce Python'da yazılıp SITL'de uçuruldu, sonra MCU için C++'a çevrildi; iki sürümün her
+durumda aynı kararı verdiği testlerle sabitlendi. Ardından MPU'yu MCU'ya bağlayan Bridge bağlantısı
+ve kartta gecikmeyle güvenli modu ölçecek ayrı bir sketch yazıldı (bölüm 3, 8).
+
+### 6. Karşılaşma kampanyası (Aralık)
+
+54 sanal karşılaşma iki önemli düzeltme getirdi (bölüm 9, 10):
+
+- **Kaçınma ne zaman biter?** İlk sürüm, iz kameradan çıkınca kaçınmayı bitiriyordu. Dönüş hedefi
+  çok erken görüş dışına çıkarıyordu ve uçak, en yakın geçişten ~7 s önce görevine geri verilip
+  hedefe doğru dönüyordu. Artık son τ dolana kadar bekleniyor.
+- **τ ne zaman gelir?** Kampanyanın ilk τ modeli gerçek algıdan iyimserdi. Algının kendi kuralı
+  konunca öneri çarpışmadan yalnız ~5 s önce gelmeye başladı. Büyüme şartı %20'den %10'a indirildi;
+  kafa kafaya hafif uçakta öneri ~9 s'ye çıktı, yakın geçiş 6/6'dan 0/6'ya indi.
+
+### 7. Masada HITL ve ölçüm günü (13–18 Aralık)
+
+Kart, Bridge ve MCU kodu, SITL'deki uçakla aynı masada birleştirildi; ölçümler ve demo çekimleri
+yapıldı (bölüm 9, 10).
+
+> **Yayından önce (görseller):** her aşama için bir görsel.
+> - Aşama 1: yer istasyonu ekran görüntüsü (`docs/screenshots/interface.jpg` var).
+> - Aşama 2: eğitim eğrisi ve karışıklık matrisi (Dell'den).
+> - Aşama 3: gökyüzü maskesinin bir telefon karesindeki hali, maskeli ve maskesiz aday karşılaştırması.
+> - Aşama 4–7: kartın, kablolamanın ve masa düzeninin fotoğrafları (ölçüm günü, arkadaştan).
+> - Aşama 6: kampanyadan bir karşılaşmanın SITL haritasındaki izi.
+
+---
+
+## 5. Donanım, malzeme listesi ve devre şeması `[KISMEN]`
 
 **Amaç:** Okuyucu düzeneği kurabilsin; Hub'ın *Devices & Components* listesi buradan çıkar.
 
 **İçerik notları**
-- **Parça listesi:** Arduino UNO Q 4 GB; USB-C hub (model adı yazılacak); kamera; 5 LED + dirençler;
+- **Parça listesi:** Arduino UNO Q 4 GB; USB-C hub (model adı yazılacak); kamera; 6 LED (5'i manevra ve ret, 1'i güvenli mod) + dirençler;
   ARM/INHIBIT anahtarı; USB-TTL dönüştürücü (MCU Serial1 ↔ laptop'taki mavlink-router); breadboard.
 - **Kamera dürüstçe:** Testlerde görüntü, laptop kamerasının Wi-Fi üzerinden 10 fps MJPEG yayınıdır
   (gozcu-model `board/README.md`); demo hedefi telefonda oynatılan videodur. Bu, uçuşa hazır bir
-  kamera düzeni değil; bölüm 10'da da yazılır.
+  kamera düzeni değil; bölüm 11'de da yazılır.
 - **Pinler:**
 
   | Pin | Görev |
@@ -251,7 +362,7 @@ bekleyen bir öneriyi onaylar ya da reddeder, ama kaçınma manevrasını hiçbi
   | D0 / D1 (Serial1) | MAVLink, USB-TTL üzerinden mavlink-router'a, 115200 baud |
 
   Manevra → LED: tırman D6+D7, alçal D9+D10, sol D6+D9, sağ D7+D10.
-- Devre şeması: Fritzing ya da KiCad ile tek sayfa (hangisi, karar verilecek).
+- Devre şeması: aşağıda (schemdraw ile çizilecek).
 - Fotoğraflar ölçüm günü: masa düzeninin tamamı, LED'lerin yakın çekimi, anahtar.
 
 **Kaynaklar:** devir notundaki pin eşlemesi; `mcu/latency_test/latency_test.ino` (D8, D5);
@@ -262,9 +373,37 @@ aynı eşlemeyi kullanıyor. Ana sketch'te teyidi arkadaş listesinde.
 
 **Doğrulanmalı:** USB-C hub ve kameranın model adları.
 
+
+### Malzeme listesi (BOM)
+
+> **Yazılacak:** takımın aldığı malzeme listesinden. Her satır, prototipte gerçekten kullanılan bir
+> parça; model adı kesin. Ürün Robotistan kataloğunda varsa bağlantı Robotistan'ın ürün sayfası
+> (kılavuz kuralı). Aynı liste `edeler_bom.xlsx` olarak *Downloadable files*'a ve Robotistan
+> e-postasının ZIP'ine girer.
+
+| Parça | Model | Adet | Görevi | Bağlantı |
+|---|---|---|---|---|
+| Arduino UNO Q 4 GB | (yazılacak) | 1 | MPU'da algı, MCU'da karar | (Robotistan) |
+| USB-C hub | (yazılacak) | 1 | (yazılacak) | |
+| LED | (yazılacak) | 5 | manevra ve ret göstergesi (D6–D10) | |
+| LED | (yazılacak) | 1 | güvenli mod (D5) | |
+| Direnç | (değer yazılacak) | (yazılacak) | LED akım sınırlama | |
+| Anahtar | (yazılacak) | 1 | ARM/INHIBIT (D3) | |
+| USB-TTL dönüştürücü | (yazılacak, 3,3 V) | 1 | MCU Serial1 ↔ bilgisayar | |
+| Breadboard, kablolar | (yazılacak) | | | |
+
+**Hub'daki *Hardware & Tools*** (fiziksel araçlar; elektronik bileşen değil): kullanıldıysa
+multimetre, havya vb.; kullanılmadıysa "No tools used in this project".
+
+### Devre şeması
+
+> **Çizilecek:** bölüm başındaki pin tablosundan, Python `schemdraw` ile (SVG, PNG, PDF), kaynağı
+> repoda (`docs/devre/`). Direnç değerleri ve parça modelleri malzeme listesinden; çizim karttaki
+> kablolamayla karşılaştırılacak. Dosya `edeler_devre_semasi.pdf` olarak *Downloadable files*'a girer.
+
 ---
 
-## 5. Algı hattı `[YAZILDI]`
+## 6. Algı hattı `[YAZILDI]`
 
 Zorluk şu: çarpışma için zaman varken hedef uzaktadır, yani görüntüde birkaç piksel. 1280×720'lik
 bir kareyi tam kare çalışan bir dedektöre vermek için küçültmek gerekir; 640 piksele küçültmek 4
@@ -299,7 +438,7 @@ gökteki gerçek bir martının sınıflandırıcıya hiç ulaşmamasına yol a�
    üstündeki bir hedef kesilmesin diye biraz genişletilir.
 
 1280×720'lik karede ~1,6 ms sürüyor. Bedeli de var: ufkun altında, yer zemininde uçan
-hedefler aranmıyor; maske düz uçuşu ve ileri bakan kamerayı varsayıyor (bölüm 10).
+hedefler aranmıyor; maske düz uçuşu ve ileri bakan kamerayı varsayıyor (bölüm 11).
 
 ### 2. Adaylar
 
@@ -309,7 +448,7 @@ hesaplanan medyanı + 6 × (ölçeklenmiş) mutlak sapma, en az 12. Yerdeki doku
 yukarı itip gökteki küçük hedefleri bastırmasın diye. Kalan bağlı bileşenler yanıt gücüne göre
 sıralanıyor; büyük olanlar (ufuk çizgisi, ağaç sırası, direk) nokta hedef olmadığı için atılıyor.
 
-Kartta iki hız ayarı yapıldı (12 Aralık ölçümü, bölüm 6):
+Kartta iki hız ayarı yapıldı (12 Aralık ölçümü, bölüm 7):
 
 - **Yarım çözünürlük:** adaylar yarım boyutlu karede, yarıya inmiş çekirdeklerle aranıyor. Aynı
   piksel boyundaki hedefler yakalanıyor, aday üretimi ~3 kat hızlanıyor. Kırpıntılar yine tam
@@ -319,7 +458,7 @@ Kartta iki hız ayarı yapıldı (12 Aralık ölçümü, bölüm 6):
 
 İkisinin birlikte bedeli: eski ayara (64 aday, tam çözünürlük) göre 2–4 piksellik kuşlar
 kaybolabiliyor ve martı izleri parçalanabiliyor; kaybolan izlerin çoğu ise bulut ve çatı kaynaklı
-yanlış alarm (bölüm 6, 10).
+yanlış alarm (bölüm 7, 11).
 
 ### 3. Kırpıntı
 
@@ -334,7 +473,7 @@ sınıf ipucu sanabilirdi. Sonuç 128×128 gri bir kırpıntı. Eğitim veri set
 
 YOLO11n-cls, 96×96 girişle, 4 sınıf: dron, kuş, hava aracı (uçak ve helikopter) ve arka plan (aday
 üreticinin yanlış alarmları). Kartta LiteRT ile FP32 çalışıyor; INT8 dron recall'unu düşürdüğü için
-elendi (bölüm 6). Küçük ama önemli bir ayrıntı: 128'den 96'ya küçültme eğitimdeki dönüşümle piksel
+elendi (bölüm 7). Küçük ama önemli bir ayrıntı: 128'den 96'ya küçültme eğitimdeki dönüşümle piksel
 piksel aynı olsun diye Pillow'un bilinear yöntemiyle yapılıyor. OpenCV ile küçültmek küçük farklar
 doğuruyor ve test kırpıntılarında tahminlerin %1,4'ünü değiştiriyordu.
 
@@ -368,7 +507,7 @@ kliplerindeki ilk sürüm, yaklaşan hiçbir şey yokken karelerin %25–84'ünd
 τ ~5 s'ye inince görünüyordu, MCU'nun "τ ≤ 10 s'de öner" kuralı fiilen 5 saniyeye düşüyordu.
 Karşılaşma kampanyasında bu, kafa kafaya gelen hafif uçakta 6 karşılaşmanın 6'sında yakın geçiş
 (NMAC) demekti. %10'la τ, gerçek τ ≈ 10,7 s iken görünmeye başlıyor; aynı karşılaşmalarda NMAC 0/6
-(bölüm 9). Bilinen kusuru: eğim pencerenin ortalaması olduğu için τ ~0,7 s yüksek çıkıyor.
+(bölüm 10). Bilinen kusuru: eğim pencerenin ortalaması olduğu için τ ~0,7 s yüksek çıkıyor.
 
 İzler tehlikeye göre sıralanıyor: önce yaklaşanlar (τ küçükten büyüğe), sonra açısal hızı küçük
 olanlar (kerterizi sabit), sonra büyükler. Bridge MCU'ya yalnız en tehlikeli izi taşıyor; algının
@@ -398,12 +537,12 @@ verisiyle v2'ye bırakıldı.
 
 ---
 
-## 6. Model ve performans `[KISMEN]`
+## 7. Model ve performans `[KISMEN]`
 
 ### Veri ve etiketler
 
 Sınıflandırıcı, Halmstad drone-detection-dataset'in görünür bant videolarından (640×512) kesilen
-kırpıntılarla eğitildi (bölüm 12). 285 videonun 235'i kullanıldı: 114 dron, 51 kuş, 47 uçak, 23
+kırpıntılarla eğitildi (bölüm 13). 285 videonun 235'i kullanıldı: 114 dron, 51 kuş, 47 uçak, 23
 helikopter. Çıkarılanlar: üçüncü taraf içeriği olan 49 YouTube klibi ve kare sayısı etiket sayısını
 tutmayan 1 video (`data/manifests/halmstad_v.csv`).
 
@@ -452,7 +591,7 @@ UNO Q 4 GB'ta, 720p 30 fps bir telefon klibiyle (141109):
 
 "Canlı" ölçümde klip kamera hızında oynatılıyor ve 720p H.264'ü arka planda çözmek işlemciyi algıyla
 paylaşıyor; aradaki farkın nedeni bu. İşlemci sıcaklığı 50–59 °C arasında kaldı. Sonuç ≥ 8 Hz
-hedefinin altında; bölüm 9 ve 10'da bunu açıkça yazıyoruz.
+hedefinin altında; bölüm 10 ve 11'de bunu açıkça yazıyoruz.
 
 ### Hız ve doğruluk kararları
 
@@ -464,7 +603,7 @@ hedefinin altında; bölüm 9 ve 10'da bunu açıkça yazıyoruz.
   yani kaybolması iyi. Ama 2–4 piksellik kuşlar da kayboluyor ve martı izleri parçalanıyor
   (`tools/compare_cands.py`). Hızdaki ~6 katlık kazanç için bu bedel kabul edildi.
 - **Eğitim ve kart aynı ön işlemle.** Kırpıntının 128'den 96'ya küçültülmesi Pillow ile yapılıyor,
-  çünkü OpenCV'nin küçültmesi test kırpıntılarında tahminlerin %1,4'ünü değiştiriyordu (bölüm 5).
+  çünkü OpenCV'nin küçültmesi test kırpıntılarında tahminlerin %1,4'ünü değiştiriyordu (bölüm 6).
 
 ### Piksel boyutuna göre başarı ve kuş ↔ dron karışması
 
@@ -485,7 +624,7 @@ yüksek doğruluk alırdı.
 
 ---
 
-## 7. MCU karar mantığı `[YAZILDI]`
+## 8. MCU karar mantığı `[YAZILDI]`
 
 MCU'nun işi algının raporunu güvenli bir eyleme çevirmek, ya da çevirmemek. Kurallar bilerek az ve
 basit: her biri bir cümleyle söylenebiliyor ve bilgisayarda test edilebiliyor.
@@ -503,7 +642,7 @@ Kaçınma sürerken ya da güvenli moddayken de yeni öneri yok.
 
 τ'nun bu sınırda hazır olmasının neden önemli olduğu karşılaşma kampanyasında görüldü: kafa kafaya
 gelen hafif uçakta öneri çarpışmadan 5 s önce geldiğinde 6 karşılaşmanın 6'sı yakın geçiş (NMAC)
-oldu, 9 s önce geldiğinde hiçbiri (bölüm 5, 9).
+oldu, 9 s önce geldiğinde hiçbiri (bölüm 6, 10).
 
 ### Hangi manevra
 
@@ -594,11 +733,11 @@ uçmadan önce zarfı yeniden denetliyor, anahtar INHIBIT'teyse operatörün ona
 
 ---
 
-## 8. Test yöntemi `[KISMEN]`
+## 9. Test yöntemi `[KISMEN]`
 
 Bir İHA güvenlik sistemini doğrudan uçuşta denemek hem riskli hem de bu yarışmanın süresinde mümkün
 değil. Gözcü bu yüzden üç katmanda sınandı. Her katmanın neyi ölçtüğünü ve **neyi ölçmediğini**
-ayrı yazıyoruz; bölüm 9'daki her sonuç bu katmanlardan birine dayanıyor.
+ayrı yazıyoruz; bölüm 10'daki her sonuç bu katmanlardan birine dayanıyor.
 
 ```mermaid
 flowchart TB
@@ -689,7 +828,7 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 ---
 
-## 9. Sonuçlar ve taahhüt edilen hedefler `[ÖLÇÜM]`
+## 10. Sonuçlar ve taahhüt edilen hedefler `[ÖLÇÜM]`
 
 **Amaç:** Hedef ↔ ölçüm ↔ sonuç tek tabloda; tutmayanlar da.
 
@@ -697,7 +836,7 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 | Hedef | Nasıl ölçüldü | Sonuç | Kaynak |
 |---|---|---|---|
-| Algı ≥ 8 Hz | kart, canlı MJPEG | 6,3 kare/s canlı; dosya modunda ~10 kare/s; **tutmadı**, gerekçe bölüm 10 | 12 Ara ölçümü, `[A1]` |
+| Algı ≥ 8 Hz | kart, canlı MJPEG | 6,3 kare/s canlı; dosya modunda ~10 kare/s; **tutmadı**, gerekçe bölüm 11 | 12 Ara ölçümü, `[A1]` |
 | Kameradan karara gecikme p95 < 250 ms | LED testi, 100 değişim | — | `[A2]` |
 | Güvenli mod: MPU sustu < 200 ms | `kill -STOP`, 10 tekrar | — | `[A3]` |
 | Güvenli mod: kamera dondu < 500 ms | `pkill -STOP ffmpeg`, 10 tekrar | — | `[A4]` |
@@ -719,7 +858,7 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 | Kaçınmada rotadan sapma (medyan) | 181 m | 251 m |
 
 - Bütün karşılaşmalarda (öneri olsun olmasın) NMAC 1,10'da 48/54; tablo satırı "21/27" yalnız
-  öneri yapılan karşılaşmaları sayıyor. Metinde ikisi de anlamıyla yazılacak (bölüm 10).
+  öneri yapılan karşılaşmaları sayıyor. Metinde ikisi de anlamıyla yazılacak (bölüm 11).
 - Zayıf hücreler açıkça yazılır: yandan kesen hafif uçak 6'nın 5'inde görüş alanına girmiyor;
   kafa kafaya küçük dron 6'nın 4'ünde τ yok, 2'sinde görülmedi (son ana kadar < 10 px); kafa kafaya
   büyük dron öneri 5 s önce, en yakın geçiş 6 → 90 m ama yine NMAC.
@@ -735,14 +874,14 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 ---
 
-## 10. Sınırlamalar `[YAZILDI]`
+## 11. Sınırlamalar `[YAZILDI]`
 
 Neyin kanıtlanmadığını okuyucu bizden duysun diye bu bölüm var. Sıralama, sonucu en çok etkileyenden
 başlıyor.
 
 ### Kampanyada çoğu karşılaşma hâlâ yakın geçiş
 
-Karşılaşma kampanyasında (bölüm 8, 9) Gözcü kaçınırken bile 54 karşılaşmanın 48'i NMAC sayıldı. NMAC'i
+Karşılaşma kampanyasında (bölüm 9, 10) Gözcü kaçınırken bile 54 karşılaşmanın 48'i NMAC sayıldı. NMAC'i
 tamamen önleyen tek durum kafa kafaya gelen hafif uçak (6'da 0); orada öneri çarpışmadan ~9 s önce
 geliyor ve en yakın geçişin medyanı 202 m. Diğer durumlarda Gözcü mesafeyi açıyor ama 152 m'ye
 yetmiyor. Örneğin kafa kafaya büyük dronda planlanan 6 m'den medyan 90 m'ye, arkadan yetişen büyük
@@ -766,7 +905,7 @@ Kartta canlı algı ~6,3 kare/s; taahhüt edilen ≥ 8 Hz'in altında. Algının
 ~103 ms (~10 kare/s) sürüyor. Canlıda aradaki fark, görüntüyü çözmenin (720p H.264 ya da laptoptan
 gelen MJPEG) aynı dört çekirdeği algıyla paylaşması. Kamera zaten 10 fps'de sınırlı. Yapılabilecekler:
 donanımsal video çözme, kartın kendi kamerasından daha düşük çözünürlükte okuma, INT8'in dron
-recall'unu düşürmeyen bir nicemleme (bölüm 6).
+recall'unu düşürmeyen bir nicemleme (bölüm 7).
 
 ### Test düzeni uçuş değil
 
@@ -784,9 +923,9 @@ recall'unu düşürmeyen bir nicemleme (bölüm 6).
   döndürülmüyor. Ufkun altında, yer zemininde uçan hedefler hiç aranmıyor. Telefon kliplerinde çatı ve
   bina kaynaklı yanlış öneriler hâlâ var (141551, 141604).
 - **8 aday ve yarım çözünürlük** 2–4 piksellik kuşları kaçırabiliyor, martı izlerini parçalayabiliyor
-  (bölüm 6).
+  (bölüm 7).
 - **`Tk_RATE`** v1'de uçağın kendi dönüşü çıkarılmadan hesaplanıyor. MCU'ya gitmiyor ve hiçbir karar
-  ona dayanmıyor; ama takipçi, yaklaşmayan izleri sıralarken ona bakıyor (bölüm 5) ve uçak dönerken bu
+  ona dayanmıyor; ama takipçi, yaklaşmayan izleri sıralarken ona bakıyor (bölüm 6) ve uçak dönerken bu
   sıralama yanılabilir.
 - **Veri** ağırlıkla tek bir veri setinden (Halmstad: İsveç, gündüz, en fazla 200 m'deki dronlar).
   Başka kamera, ışık ve iklimde doğruluk ölçülmedi.
@@ -801,21 +940,21 @@ recall'unu düşürmeyen bir nicemleme (bölüm 6).
 
 > **Yayından önce:** ölçüm günü (A1–A4, B1–B4) yeni bir sınırlama gösterirse buraya eklenecek.
 
-**Kaynaklar:** gozcu-gcs `docs/kampanya/kampanya_g110.txt`; gozcu-model `gozcu/sky.py`; bölüm 5, 6, 8.
+**Kaynaklar:** gozcu-gcs `docs/kampanya/kampanya_g110.txt`; gozcu-model `gozcu/sky.py`; bölüm 6, 7, 9.
 
 ---
 
-## 11. Kendin kur `[KISMEN]`
+## 12. Kendin kur `[KISMEN]`
 
-Bu bölüm, Gözcü'yü masada, simüle bir uçakla kurup bölüm 9'daki ölçümleri yeniden almak için gereken
+Bu bölüm, Gözcü'yü masada, simüle bir uçakla kurup bölüm 10'daki ölçümleri yeniden almak için gereken
 adımları sırayla veriyor. Her adımın sonunda neyin görülmesi gerektiği yazıyor; bir adım tutmuyorsa
 sonrakine geçmeyin.
 
 ### Gerekenler
 
-**Donanım:** Arduino UNO Q 4 GB, USB-C hub, 5 LED ve dirençleri, bir anahtar (ARM/INHIBIT), 3,3 V lojik
+**Donanım:** Arduino UNO Q 4 GB, USB-C hub, 6 LED ve dirençleri, bir anahtar (ARM/INHIBIT), 3,3 V lojik
 bir USB-TTL dönüştürücü (MCU pinleri 3,3 V), breadboard ve kablolar, 720p MJPEG verebilen bir kamera
-(testlerde laptop kamerası). Bağlantılar bölüm 4'teki pin tablosunda.
+(testlerde laptop kamerası). Bağlantılar bölüm 5'teki pin tablosunda.
 
 **Bilgisayar:** Ubuntu 24.04 (Python 3.12), `ffmpeg`, Arduino App Lab, ArduPilot SITL (ArduPlane
 4.7.3 ile denendi), mavlink-router. Kart ve bilgisayar aynı Wi-Fi ağında olmalı.
@@ -836,7 +975,7 @@ Beklenen: `models/v1/` içinde `gozcu_v1_cls96_fp32_b8.tflite`.
 ### 2. Kamera yayını
 
 Bilgisayarda, ayrı bir terminalde açık kalacak bir döngü. Kamerayı 10 fps MJPEG olarak yayınlar;
-neden böyle olduğu bölüm 5'te:
+neden böyle olduğu bölüm 6'da:
 
 ```bash
 v4l2-ctl -d /dev/video0 -c exposure_dynamic_framerate=0 -c power_line_frequency=1
@@ -905,7 +1044,7 @@ reddeder ve ortadaki LED yanar.
 
 ### 6. Ölçümler
 
-Bölüm 9'daki ölçümlerin hepsi, komutları ve beklenen çıktılarıyla `docs/olcum_gunu.md`'de: önce ayrı
+Bölüm 10'daki ölçümlerin hepsi, komutları ve beklenen çıktılarıyla `docs/olcum_gunu.md`'de: önce ayrı
 bir ölçüm sketch'iyle gecikme ve güvenli mod (A1–A4), sonra ana sketch'le demo çekimleri (B1–B4).
 
 ### Project Hub için *Software & Tools*
@@ -923,7 +1062,7 @@ Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim), ArduPilot SITL, 
 
 ---
 
-## 12. Lisans ve atıflar `[YAZILDI]`
+## 13. Lisans ve atıflar `[YAZILDI]`
 
 ### Bu proje
 
