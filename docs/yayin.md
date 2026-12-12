@@ -23,7 +23,7 @@
 | 2 | Problem | `[YAZILDI]` | yeni SHT-İHA'nın transponder hükmü |
 | 3 | Çözüm ve mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
 | 4 | Yapım aşamaları | `[KISMEN]` | her aşama için bir görsel |
-| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | malzeme listesi, şema, fotoğraflar |
+| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | jumper ve hub bilgisi, şemanın kablolamayla karşılaştırılması, fotoğraflar |
 | 6 | Algı hattı | `[YAZILDI]` | gökyüzü maskesi süresinin kaynağı |
 | 7 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
 | 8 | MCU karar mantığı | `[YAZILDI]` | modların ve kimlik kuralının ana sketch'teki durumu |
@@ -362,7 +362,7 @@ yapıldı (bölüm 9, 10).
   | D0 / D1 (Serial1) | MAVLink, USB-TTL üzerinden mavlink-router'a, 115200 baud |
 
   Manevra → LED: tırman D6+D7, alçal D9+D10, sol D6+D9, sağ D7+D10.
-- Devre şeması: aşağıda (schemdraw ile çizilecek).
+- Devre şeması: aşağıda.
 - Fotoğraflar ölçüm günü: masa düzeninin tamamı, LED'lerin yakın çekimi, anahtar.
 
 **Kaynaklar:** devir notundaki pin eşlemesi; `mcu/latency_test/latency_test.ino` (D8, D5);
@@ -409,9 +409,16 @@ yarışmanın gönderdiği kart. Aynı liste `docs/bom/edeler_bom.csv`'de; `edel
 
 ### Devre şeması
 
-> **Çizilecek:** bölüm başındaki pin tablosundan, Python `schemdraw` ile (SVG, PNG, PDF), kaynağı
-> repoda (`docs/devre/`). Her LED 330 Ω dirençle; ARM anahtarı D3 ile GND arasında (`INPUT_PULLUP`).
-> Çizim karttaki kablolamayla karşılaştırılacak. Dosya `edeler_devre_semasi.pdf` olarak *Downloadable files*'a girer.
+![Gözcü devre şeması](devre/edeler_devre_semasi.png)
+
+Şema bölüm başındaki pin tablosundan çizildi; kaynağı `docs/devre/devre_semasi.py` (Python,
+`schemdraw`), çıktıları aynı klasörde SVG, PNG ve PDF. PDF, *Downloadable files*'a ve Robotistan
+ZIP'ine `edeler_devre_semasi.pdf` olarak girer. Her LED 330 Ω dirençle sürülür; 3,3 V lojikte LED
+başına akım yaklaşık 4 mA. ARM anahtarı D3 ile GND arasında, pull-up MCU'nun içinde
+(`INPUT_PULLUP`). CP2102'nin besleme pini bağlanmaz; yalnız RX, TX ve GND.
+
+> **Yayından önce:** şema karttaki gerçek kablolamayla karşılaştırılacak (ölçüm günü, `olcum_gunu.md`
+> C bölümündeki parça kontrolü). Fark çıkarsa betik düzeltilip yeniden çalıştırılacak.
 
 ---
 

@@ -190,6 +190,9 @@ boşluk yok (kılavuz kuralı).
       açılabilir olsun, gereksiz dosya içermesin, içinde parola ya da anahtar olmasın.
 - [ ] **Parça kontrolü**: malzeme listesindeki her parça kartta gerçekten kullanılan parçayla aynı
       mı (LED renkleri, direnç değerleri, anahtar tipi, USB-TTL modeli, hub)? Farkları not et.
+- [ ] **Devre şeması kontrolü**: `docs/devre/edeler_devre_semasi.png`'yi breadboard'la karşılaştır.
+      Her LED doğru pinde ve uzun bacağı (anot) pin tarafında mı; anahtar D3 ile GND arasında mı; CP2102'nin
+      TXD'si D0'a, RXD'si D1'e, GND'si GND'ye mi gidiyor, besleme pini boşta mı? Farkları not et.
 
 ## D. Çıkmadan önce
 
