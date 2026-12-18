@@ -7,6 +7,9 @@ Her bölümün sonunda **kaydedilecekler** yazıyor; gün bitmeden hepsi Drive'a
 Sıra, sketch'i en az kez değiştirecek şekilde: önce ölçüm sketch'i (A), sonra ana sketch (B).
 Tahmini süre: A ~45 dk, B ~65 dk, C ~30 dk.
 
+> **18 Aralık güncellemesi:** A1, B1, B1b, B3, B3b ve kurulum fotoğrafları geldi. A2–A4 yapılmayacak
+> (yayında "ölçülmedi" diye geçecek). Kalanlar en sondaki **E** bölümünde (~30 dk).
+
 ## 0. Önceden hazır olacaklar
 
 - [ ] İki repoda `git pull`; kartta `pip install -r board/requirements.txt` (`.venv-board`).
@@ -205,3 +208,72 @@ boşluk yok (kılavuz kuralı).
 - [ ] Bütün `.jsonl`, `kare.jpg`, monitör çıktıları, ekran kayıtları ve videolar Drive'da
 - [ ] C bölümündeki fotoğraflar ve App Lab ZIP'i Drive'da
 - [ ] Ana sketch kartta yüklü bırakıldı
+
+## E. Son gün (18–19 Aralık): kalanlar (~30 dk)
+
+### E0. Güncelle, iki kablo değişikliği (~5 dk)
+
+```bash
+cd ~/gozcu-gcs && git pull        # laptopta
+cd ~/gozcu-model && git pull      # kartta (bridge_out.py'ye --from left/below geldi)
+```
+
+- **D7 ↔ D9:** UNO Q'da D7 ve D9 kablolarının yerini değiştir. Neden: kablolama notuna göre kart 2'de D7
+  sol altta, D9 sağ üstte; sketch D7'yi sağ üstte, D9'u sol altta bekliyor. Bu bir ayna görüntüsü:
+  kart hangi yöne çevrilse dört manevradan ikisi yanlış kenarı yakar. Değişiklikten sonra, kart 2 satır 1
+  yukarıda olacak şekilde bakıldığında: D6 sol üst, D7 sağ üst, D8 orta, D9 sol alt, D10 sağ alt.
+- **D5'e LED:** kart 1'deki LED D4'e bağlı ve ana sketch D4'ü kullanmıyor (güvenli modda D5'i yakar).
+  D4 kablosunu UNO Q'dan ve 19. satırdan çıkar; 22. satır (D5) ile 19. satır arasına kısa bir jumper tak.
+  Böylece aynı LED ve 330 Ω direnç D5'te olur. (Yeni bir LED takmak daha kolaysa: 22. satır → 330 Ω →
+  LED'in uzun bacağı, kısa bacak → GND.)
+
+### E1. Görüntülü 1 dakikalık video ve dört kenar (~15 dk)
+
+Ana sketch kartta, HITL açık, uçak 100 m'de AUTO'da, anahtar ARM. Telefonda `V_DRONE_001` tam ekran
+(YouTube videoları değil: başkasının görüntüsü yayında izinsiz kullanılamaz).
+
+**Laptopta kamera döngüsü, YKİ'ye de görüntü gidecek şekilde.** Eski döngüyü durdur, yerine bunu
+çalıştır. Tek ffmpeg iki çıkış veriyor: kart için eskisi gibi MJPEG, YKİ'nin video paneli için H.264
+(`5602`, YKİ'nin panelinde yazan port; farklıysa onu yaz). Panel görüntüyü kart bağlıyken gösterir.
+
+```bash
+v4l2-ctl -d /dev/video0 -c exposure_dynamic_framerate=0 -c power_line_frequency=1
+while true; do
+  ffmpeg -hide_banner -loglevel warning -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
+         -map 0:v -vf "select='isnan(prev_selected_t)+gte(t-prev_selected_t\,0.099)'" -fps_mode vfr \
+         -c:v mjpeg -q:v 3 -f mpjpeg -listen 1 http://0.0.0.0:8090/cam.mjpg \
+         -map 0:v -c:v libx264 -preset ultrafast -tune zerolatency -g 10 -f mpegts udp://127.0.0.1:5602
+  sleep 0.5
+done
+```
+
+Ekran kaydını (SITL haritası + YKİ) ve telefonla masa çekimini başlat; kart 2 kadrajda görünsün. Kartta:
+
+```bash
+python board/perception.py --source http://<LAPTOP-IP>:8090/cam.mjpg \
+       --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --out bridge --out demo_halmstad.jsonl \
+       --duration 60
+```
+
+Beklenen: YKİ'nin video panelinde kamera görüntüsü; τ ≤ 10 s'de öneri, LED'ler ve SITL'de dönüş; çıkışta
+artık `FATAL: exception not rethrown` yazmamalı (yazarsa haber ver).
+
+Ardından kayıt sürerken dört sahte tehdit (her biri 12 s; fotoğraf gerekmez, kareleri videodan alırız):
+
+| Kartta | Yanması gereken | YKİ'de |
+|---|---|---|
+| `python board/bridge_out.py --fake-threat 12 --from right` | sol kenar: D6 + D9 | `turn left, executing` |
+| `... --from left` | sağ kenar: D7 + D10 | `turn right, executing` |
+| `... --from above` | alt kenar: D9 + D10 | `descend, executing` |
+| `... --from below` | üst kenar: D6 + D7 | `climb, executing` |
+
+Her komut bittikten ~1 s sonra D5 yanar (`Safe mode: MPU silent`, beklenen). Bir kenar beklenenden
+farklıysa haber ver.
+
+### E2. Gönderilecekler
+
+- Ekran kaydı ve telefon videosu.
+- **Kartta:** `~/gozcu-model/` içindeki `.jsonl` dosyaları (özellikle `demo_halmstad.jsonl` ve 17 Aralık
+  çekiminin `demo_*.jsonl`'u). Laptoptan: `scp 'arduino@gozcum.local:gozcu-model/*.jsonl' .`
+- **Laptopta:** `~/Masaüstü/Gözcü GCS logs/` içindeki 13–19 Aralık dosyaları (YKİ'nin oturum kayıtları;
+  kayıt varsayılan olarak açık).

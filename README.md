@@ -565,10 +565,10 @@ current shortcomings, stated openly:
 
 - **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Computer
   Engineering, Atatürk University: the ground station, the perception pipeline and its model
-  ([gozcu-model](https://github.com/EmirAkay-007/gozcu-model)), the MCU library in `mcu/`, the
-  simulation and the encounter campaign.
-- **[maRhfzN](https://github.com/maRhfzN)**: the board, its set-up and wiring, the App Lab
-  sketch that runs on it, and the measurements on it.
+  ([gozcu-model](https://github.com/EmirAkay-007/gozcu-model)), the MCU library and the
+  board's sketch in `mcu/`, the simulation and the encounter campaign.
+- **Ömer Mahfuz** ([maRhfzN](https://github.com/maRhfzN)): the board's set-up and wiring,
+  putting the sketch on it with App Lab, and the measurements and recordings on it.
 
 Built on the work of others: ArduPilot and its SITL, Gazebo and ardupilot_gazebo, pymavlink,
 FastAPI, Leaflet, ffmpeg, and the map data of OpenStreetMap's contributors.

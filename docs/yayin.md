@@ -31,7 +31,7 @@
 | 10 | Sonuçlar ve taahhüt edilen hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
 | 11 | Sınırlamalar | `[YAZILDI]` | ölçüm gününden gelecek yeni maddeler |
 | 12 | Kendin kur | `[KISMEN]` | HITL'in tam router yapılandırması |
-| 13 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri, arkadaşın adı |
+| 13 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri |
 
 ## Teslim kuralları (yarışma kılavuzu)
 
@@ -386,25 +386,24 @@ yarışmanın gönderdiği kart. Aynı liste `docs/bom/edeler_bom.csv`'de; `edel
 | Arduino® UNO™ Q - 4 GB | 1 | MPU'da algı, MCU'da karar | [Robotistan](https://www.robotistan.com/arduino-uno-q-4gb-en) |
 | Aluminyum Soğutucu Seti (Heat Sink) | 1 set | UNO Q'nun soğutması | [Robotistan](https://www.robotistan.com/aluminum-heat-sink-kit) |
 | Raspberry Pi 45W USB-C White Power Adapter | 1 | Kartın beslemesi (USB-C) | [Robotistan](https://www.robotistan.com/raspberry-pi-45w-usb-c-white-power-adapter-en) |
-| UGREEN 5'i 1 arada USB-C hub (4K HDMI) | 1 | Kartın USB ve HDMI bağlantıları | (Robotistan'da değil; model kodu yazılacak) |
+| UGREEN Revodok 105 5'i 1 arada USB-C hub (4K HDMI, SKU 15495) | 1 | Bilgisayara ek USB-A girişleri: CP2102 ve lojik analizör | (Robotistan'da değil; takımın kendi hub'ı) |
 | 5 mm Kırmızı Led Paketi (10'lu) | 1 paket (6 LED) | Manevra ve ret (D6–D10), güvenli mod (D5) | [Robotistan](https://www.robotistan.com/5mm-red-led-package-10) |
 | 1/4 W 330 R Direnç Paketi (10'lu) | 1 paket (6 direnç) | LED akım sınırlama | [Robotistan](https://www.robotistan.com/14w-330r-resistor-package-10) |
 | IC150 4 Feet Medium Toggle Switch | 1 | ARM/INHIBIT (D3) | [Robotistan](https://www.robotistan.com/ic150-4-feet-medium-toggle-switch) |
 | Uçak Tipi Toggle Anahtar Emniyet Kapağı (Siyah) | 1 | ARM anahtarının kapağı | [Robotistan](https://www.robotistan.com/ucak-tipi-toggle-anahtar-emniyet-kapagi-siyah) |
 | USB 2.0 to TTL UART Module 6 Pin Converter - CP2102 | 1 | MCU Serial1 ↔ bilgisayar (mavlink-router) | [Robotistan](https://www.robotistan.com/usb-ttl-converter) |
 | Büyük Boy Breadboard - 830 Pin | 1 | Devre | [Robotistan](https://www.robotistan.com/breadboard-2) |
-| Jumper Kablo E-E (M-M) 65'li Karışık Paket | 1 paket | Breadboard bağlantıları | [Robotistan](https://www.robotistan.com/jumper-kablo-e-e-m-m-65li-karisik-paket) |
+| Jumper Kablo E-E (M-M) 65'li Karışık Paket | 1 paket | Breadboard bağlantıları (iki jumper paketi karışık kullanıldı) | [Robotistan](https://www.robotistan.com/jumper-kablo-e-e-m-m-65li-karisik-paket) |
 | 40 Pin Ayrılabilen Dişi-Erkek F-M Jumper Kablo | 1 paket | Kart pinleri ↔ breadboard | [Robotistan](https://www.robotistan.com/40-pin-ayrilabilen-disi-erkek-f-m-jumper-kablo-100mm) |
-| Mini USB Güç Aktarım Kablo - 50 cm | 1 | (nerede kullanıldığı yazılacak) | [Robotistan](https://www.robotistan.com/mini-usb-cable-50cm) |
 
 **Hub'daki *Hardware & Tools*** (fiziksel araçlar): USB Lojik Analizör - 24 MHz 8 Kanal
-([Robotistan](https://www.robotistan.com/usb-lojik-analizor-24-mhz-8-kanal)); UART ve GPIO sinyallerini doğrulamak için.
+([Robotistan](https://www.robotistan.com/usb-lojik-analizor-24-mhz-8-kanal)), bilgisayara Mini USB Güç Aktarım Kablo - 50 cm
+([Robotistan](https://www.robotistan.com/mini-usb-cable-50cm)) ile bağlı; UART (D0/D1, CH1–CH2) ve gecikme/güvenli mod
+pinlerini (CH3–CH4) doğrulamak için.
 
 > **Yayından önce:**
-> - Hangi jumper kabloların kullanıldığı (E-E ve/veya dişi-erkek) ve dişi-erkek kablonun uzunluğu
->   (sipariş adı 100 mm'lik ürünle eşleşiyor).
-> - Mini USB kablo yalnız güç taşıyor (veri hattı yok); nerede kullanıldığı.
-> - UGREEN hub'ın model kodu.
+> - Kartın beslemesi: fotoğraflarda UNO Q siyah bir USB-C kabloyla besleniyor; Raspberry Pi 45W
+>   adaptörü mü, doğrulanmalı.
 > - Ürün adları sipariş ekranındaki gibi; Hub'da Robotistan'ın İngilizce adları kullanılacak.
 
 ### Devre şeması
@@ -1162,10 +1161,10 @@ gozcu-gcs [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 ### Takım
 
 - **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Atatürk Üniversitesi
-  Bilgisayar Mühendisliği: yer istasyonu, algı hattı ve model, MCU kütüphanesi (`mcu/`), simülasyon ve
-  karşılaşma kampanyası.
-- **[maRhfzN](https://github.com/maRhfzN)**: kart, kurulumu ve kablolaması, App Lab sketch'i, karttaki
-  ölçümler.
+  Bilgisayar Mühendisliği: yer istasyonu, algı hattı ve model, MCU kütüphanesi ve ana sketch (`mcu/`),
+  simülasyon ve karşılaşma kampanyası.
+- **Ömer Mahfuz** ([maRhfzN](https://github.com/maRhfzN)): kartın kurulumu ve kablolaması, sketch'in
+  App Lab'le karta yüklenmesi, karttaki ölçümler ve çekimler.
 
 **Kaynaklar (lisanslar):** paket meta verileri (`pip download`, Aralık 2026); arduino-router:
 <https://github.forks.workers.dev/arduino/arduino-router> (SPDX GPL-3.0-or-later); Arduino_RouterBridge:
@@ -1180,6 +1179,5 @@ Lab: <https://forum.arduino.cc/t/uno-q-and-open-source/1408801/2>; MAVLink: <htt
 >   Zenodo kaydından (doi:10.5281/zenodo.5500576) teyit edilmeli.
 > - v1 eğitiminde AOT ya da Drone-vs-Bird kullanıldıysa "Veri" bölümüne eklenecek (gozcu-model
 >   README'si üçünü de listeliyor).
-> - Arkadaşın adının nasıl geçeceği (arkadaş listesi).
 > - Lisans kaynaklarından üçü ayna sayfa (arduino-router, MAVLink, mavlink-router); asıl repolardan
 >   teyit edilmeli.
