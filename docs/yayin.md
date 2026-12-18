@@ -411,8 +411,6 @@ yarışmanın gönderdiği kart. Aynı liste `docs/bom/edeler_bom.csv`'de; `edel
 pinlerini (CH3–CH4) doğrulamak için.
 
 > **Yayından önce:**
-> - Kartın beslemesi: fotoğraflarda UNO Q siyah bir USB-C kabloyla besleniyor; Raspberry Pi 45W
->   adaptörü mü, doğrulanmalı.
 > - Ürün adları sipariş ekranındaki gibi; Hub'da Robotistan'ın İngilizce adları kullanılacak.
 
 ### Devre şeması
@@ -1146,8 +1144,11 @@ eğitildi; demo klibi `V_DRONE_001` de bu veri setinden.
   *Data in Brief* 39 (2021) 107521, doi:10.1016/j.dib.2021.107521.
 - F. Svanström, C. Englund, F. Alonso-Fernandez, "Real-Time Drone Detection and Tracking With
   Visible, Thermal and Acoustic Sensors", ICPR 2020.
+- F. Svanström, "Drone Detection and Classification using Machine Learning and Sensor Fusion",
+  yüksek lisans tezi, Halmstad Üniversitesi, 2020 (veri deposunun istediği atıf).
 - Depo: <https://github.com/DroneDetectionThesis/Drone-detection-dataset>; veri:
-  doi:10.5281/zenodo.5500576.
+  doi:10.5281/zenodo.5500576. Lisans: **CC0 1.0** (deponun `LICENSE` dosyası); README, Svanström'ün
+  tezine atıf istiyor.
 
 Veri setinin uçak ve helikopter kategorilerindeki 11 + 38 klip, makaleye göre bir YouTube
 kanalındaki ("Virtual Airfield operated by SK678387") materyalden alınmış. Üçüncü taraf içeriği
@@ -1202,12 +1203,9 @@ gozcu-gcs [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 <https://www.arduinolibraries.info/libraries/arduino_router-bridge>; Arduino Zephyr platformu ve App
 Lab: <https://forum.arduino.cc/t/uno-q-and-open-source/1408801/2>; MAVLink: <https://github.com/Inv3nt0r1/mavlink>
 (MAVLink README'sinin aynası); mavlink-router: meson tanımındaki `license: 'Apache 2.0'`; Halmstad:
-<https://pmc.ncbi.nlm.nih.gov/articles/PMC8573135>.
+<https://pmc.ncbi.nlm.nih.gov/articles/PMC8573135> ve deponun `LICENSE` dosyası (CC0 1.0).
 
 > **Yayından önce:**
-> - Halmstad verisinin lisansı doğrulanmalı. Makale verinin lisansını yazmıyor (CC BY yalnız makalenin),
->   GitHub README'si "Free to download, use and edit" diyor; gozcu-model README'sindeki "CC0-1.0"
->   Zenodo kaydından (doi:10.5281/zenodo.5500576) teyit edilmeli.
 > - v1 eğitiminde AOT ya da Drone-vs-Bird kullanıldıysa "Veri" bölümüne eklenecek (gozcu-model
 >   README'si üçünü de listeliyor).
 > - Lisans kaynaklarından üçü ayna sayfa (arduino-router, MAVLink, mavlink-router); asıl repolardan
