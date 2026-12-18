@@ -20,11 +20,11 @@
 | # | Bölüm | Durum | Beklenen girdi |
 |---|---|---|---|
 | 1 | Özet ve demo videosu | `[ÖLÇÜM]` | ölçüm günü E1 çekimi (Halmstad), kurgu |
-| 2 | Problem | `[YAZILDI]` | yeni SHT-İHA'nın transponder hükmü |
+| 2 | Problem | `[YAZILDI]` | — |
 | 3 | Çözüm ve mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
 | 4 | Yapım aşamaları | `[KISMEN]` | her aşama için bir görsel |
 | 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | D7↔D9 ve D5 düzeltmesinin videoda görülmesi, kartın beslemesi, fotoğraf seçimi |
-| 6 | Algı hattı | `[YAZILDI]` | gökyüzü maskesi süresinin kaynağı |
+| 6 | Algı hattı | `[YAZILDI]` | — |
 | 7 | Model ve performans | `[YAZILDI]` | — |
 | 8 | MCU karar mantığı | `[YAZILDI]` | dört kenarın kartta görülmesi (ölçüm günü E1) |
 | 9 | Test yöntemi | `[YAZILDI]` | HITL fotoğrafının seçimi |
@@ -130,7 +130,8 @@ ADS-B. Bunlar yalnız **taşıyanı** gösterir, ve herkes taşımıyor:
   yasak (14 CFR 107.53). Gerekçe, çok sayıda İHA'nın ADS-B frekanslarını doyurup insanlı havacılığın
   bu sistemini kör etmesi. Türkiye'de 2016 tarihli SHT-İHA talimatı (2020 değişikliğiyle) Mode-S
   transponder ve "TCAS veya ADS-B benzeri algıla ve sakın sistemini" yalnız 150 kg ve üzeri İHA3
-  sınıfı için zorunlu tutuyordu.
+  sınıfı için zorunlu tutuyordu. SHGM talimatı 30 Temmuz 2026'da baştan yeniledi; yeni
+  metnin bu konudaki hükmünü bulamadık, bu yüzden burada 2020 metnini aktarıyoruz.
 - **Kuşlar** hiçbir şey yayımlamıyor.
 
 Yani küçük bir İHA'nın karşılaşabileceği trafiğin önemli bir kısmı (başka küçük İHA'lar, alçakta
@@ -179,9 +180,6 @@ kurulabileceğini göstermek.
   <https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/SHT-IHA_Rev-05.pdf>
 - NMAC tanımı ve 1969 kökeni: Remote ID for separation provision and multi-agent navigation,
   <https://arxiv.org/pdf/2309.00843>
-
-> **Yayından önce:** SHGM SHT-İHA'yı 30 Temmuz 2026'da baştan yeniledi; transponder/ADS-B hükmünün
-> yeni metinde ne olduğu doğrulanmalı (yeni metin bulunamadı, yukarıdaki eski metindir).
 
 ---
 
@@ -463,7 +461,8 @@ gökteki gerçek bir martının sınıflandırıcıya hiç ulaşmamasına yol a�
 4. Gökyüzünün içinde kalan delikler (bulut kenarları) gökyüzüne katılır; maske, ufkun hemen
    üstündeki bir hedef kesilmesin diye biraz genişletilir.
 
-1280×720'lik karede ~1,6 ms sürüyor. Bedeli de var: ufkun altında, yer zemininde uçan
+1280×720'lik karede bilgisayarda ~1–1,6 ms sürüyor; kartta ayrıca ölçülmedi, kartta ölçülen kare
+başı toplam sürenin (p95 105 ms, bölüm 7) içinde. Bedeli de var: ufkun altında, yer zemininde uçan
 hedefler aranmıyor; maske düz uçuşu ve ileri bakan kamerayı varsayıyor (bölüm 11).
 
 ### 2. Adaylar
@@ -557,9 +556,6 @@ ondan çıkarılmıyor; Bridge onu MCU'ya taşımıyor, karar τ'ya dayanıyor. 
 verisiyle v2'ye bırakıldı.
 
 **Kod:** gozcu-model `gozcu/`, `board/perception.py`, `board/README.md`.
-
-> **Yayından önce:** gökyüzü maskesinin ~1,6 ms'si gozcu-model README'sinden; hangi makinede
-> ölçüldüğü doğrulanmalı (laptop mu, kart mı).
 
 ---
 
@@ -809,7 +805,7 @@ başladığı için karara bağlanmış kimlikler unutuluyor.
 **Kod:** gozcu-gcs `mcu/sketch/sketch.ino`, `mcu/avoid.h`, `mcu/avoid.cpp`, `mcu/gozcu_link.h`,
 `mcu/example.ino`, `tools/avoid.py`, `docs/message_contract.md`.
 
-> **Yayından önce:** ana sketch'in kartta, ölçüm günü B çekimlerinde denenmesi.
+Ana sketch kartta da çalıştı (13 ve 17 Aralık): kamerasız kaçınma, iki ret ve gerçek zincir (bölüm 9, 10).
 
 ---
 

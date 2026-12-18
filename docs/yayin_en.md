@@ -95,7 +95,7 @@ The target is a few pixels wide, and shrinking a 1280×720 frame for a full-fram
 shrink it further. So cheap classic image processing finds **where to look** at full resolution and
 the neural network only answers **what it is** for those small patches. Every frame, in grey scale:
 
-1. **Sky mask** (~1.6 ms): ground is found at ~160 px width (dark-and-textured or very textured
+1. **Sky mask** (~1–1.6 ms at 1280×720 on a PC; not timed separately on the board): ground is found at ~160 px width (dark-and-textured or very textured
    regions); sky is what is left and touches the top edge. Our first phone recordings showed why:
    the most contrasted spots came from buildings and trees and pushed a real gull out of the list.
 2. **Candidates:** morphological top-hat and black-hat for small bright and dark blobs, with a
