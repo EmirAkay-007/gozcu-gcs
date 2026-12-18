@@ -8,7 +8,7 @@ Raspberry Pi 45W USB-C White Power Adapter,1,Kartın beslemesi (USB-C),https://w
 IC150 4 Feet Medium Toggle Switch,1,ARM/INHIBIT (D3),https://www.robotistan.com/ic150-4-feet-medium-toggle-switch
 Uçak Tipi Toggle Anahtar Emniyet Kapağı (Siyah),1,ARM anahtarının kapağı,https://www.robotistan.com/ucak-tipi-toggle-anahtar-emniyet-kapagi-siyah
 USB 2.0 to TTL UART Module 6 Pin Converter - CP2102,1,MCU Serial1 ↔ bilgisayar (mavlink-router),https://www.robotistan.com/usb-ttl-converter
-Büyük Boy Breadboard - 830 Pin,1,Devre,https://www.robotistan.com/breadboard-2
+Büyük Boy Breadboard - 830 Pin,2,"Devre: biri anahtar, USB-TTL ve analizör; diğeri LED'ler",https://www.robotistan.com/breadboard-2
 Jumper Kablo E-E (M-M) 65'li Karışık Paket,1 paket,Breadboard bağlantıları (iki jumper paketi karışık kullanıldı),https://www.robotistan.com/jumper-kablo-e-e-m-m-65li-karisik-paket
 40 Pin Ayrılabilen Dişi-Erkek F-M Jumper Kablo,1 paket,Kart pinleri ↔ breadboard,https://www.robotistan.com/40-pin-ayrilabilen-disi-erkek-f-m-jumper-kablo-100mm
 USB Lojik Analizör - 24 MHz 8 Kanal (araç),1,"UART, gecikme ve güvenli mod pinlerini doğrulama",https://www.robotistan.com/usb-lojik-analizor-24-mhz-8-kanal

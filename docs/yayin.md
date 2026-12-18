@@ -25,13 +25,13 @@
 | 4 | Yapım aşamaları | `[KISMEN]` | her aşama için bir görsel |
 | 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | D7↔D9 ve D5 düzeltmesinin videoda görülmesi, kartın beslemesi, fotoğraf seçimi |
 | 6 | Algı hattı | `[YAZILDI]` | gökyüzü maskesi süresinin kaynağı |
-| 7 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
+| 7 | Model ve performans | `[YAZILDI]` | — |
 | 8 | MCU karar mantığı | `[YAZILDI]` | dört kenarın kartta görülmesi (ölçüm günü E1) |
 | 9 | Test yöntemi | `[YAZILDI]` | HITL fotoğrafının seçimi |
 | 10 | Sonuçlar ve taahhüt edilen hedefler | `[KISMEN]` | E1 kaydı ve YKİ oturum kayıtları, Dell değerlendirmesi |
 | 11 | Sınırlamalar | `[YAZILDI]` | — |
 | 12 | Kendin kur | `[KISMEN]` | HITL'in tam router yapılandırması |
-| 13 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri |
+| 13 | Lisans ve atıflar | `[YAZILDI]` | üç lisans kaynağının asıl repodan teyidi |
 
 ## Teslim kuralları (yarışma kılavuzu)
 
@@ -401,7 +401,7 @@ yarışmanın gönderdiği kart. Aynı liste `docs/bom/edeler_bom.csv`'de; `edel
 | IC150 4 Feet Medium Toggle Switch | 1 | ARM/INHIBIT (D3) | [Robotistan](https://www.robotistan.com/ic150-4-feet-medium-toggle-switch) |
 | Uçak Tipi Toggle Anahtar Emniyet Kapağı (Siyah) | 1 | ARM anahtarının kapağı | [Robotistan](https://www.robotistan.com/ucak-tipi-toggle-anahtar-emniyet-kapagi-siyah) |
 | USB 2.0 to TTL UART Module 6 Pin Converter - CP2102 | 1 | MCU Serial1 ↔ bilgisayar (mavlink-router) | [Robotistan](https://www.robotistan.com/usb-ttl-converter) |
-| Büyük Boy Breadboard - 830 Pin | 1 | Devre | [Robotistan](https://www.robotistan.com/breadboard-2) |
+| Büyük Boy Breadboard - 830 Pin | 2 | Devre: biri anahtar, USB-TTL ve analizör; diğeri LED'ler | [Robotistan](https://www.robotistan.com/breadboard-2) |
 | Jumper Kablo E-E (M-M) 65'li Karışık Paket | 1 paket | Breadboard bağlantıları (iki jumper paketi karışık kullanıldı) | [Robotistan](https://www.robotistan.com/jumper-kablo-e-e-m-m-65li-karisik-paket) |
 | 40 Pin Ayrılabilen Dişi-Erkek F-M Jumper Kablo | 1 paket | Kart pinleri ↔ breadboard | [Robotistan](https://www.robotistan.com/40-pin-ayrilabilen-disi-erkek-f-m-jumper-kablo-100mm) |
 
@@ -1239,7 +1239,5 @@ Lab: <https://forum.arduino.cc/t/uno-q-and-open-source/1408801/2>; MAVLink: <htt
 <https://pmc.ncbi.nlm.nih.gov/articles/PMC8573135> ve deponun `LICENSE` dosyası (CC0 1.0).
 
 > **Yayından önce:**
-> - v1 eğitiminde AOT ya da Drone-vs-Bird kullanıldıysa "Veri" bölümüne eklenecek (gozcu-model
->   README'si üçünü de listeliyor).
 > - Lisans kaynaklarından üçü ayna sayfa (arduino-router, MAVLink, mavlink-router); asıl repolardan
 >   teyit edilmeli.
