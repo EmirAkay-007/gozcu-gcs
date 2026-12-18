@@ -1,0 +1,11 @@
+flowchart LR
+    CAM["Kamera<br/>(testte laptop kamerası,<br/>Wi-Fi üzerinden MJPEG, 10 fps)"] --> MPU
+    subgraph UNOQ["Arduino UNO Q"]
+        MPU["MPU · QRB2210 · Linux<br/>gökyüzü maskesi → adaylar →<br/>YOLO11n-cls → takip → τ"]
+        MCU["MCU · STM32U585<br/>öneri kuralı · uçuş zarfı ·<br/>iki watchdog · kaçınma"]
+        MPU -->|"Bridge<br/>gozcu_trk: her karede<br/>gozcu_hb: 20 Hz"| MCU
+    end
+    SW["ARM/INHIBIT<br/>anahtarı (D3)"] --> MCU
+    MCU --> LED["LED'ler<br/>D5–D10"]
+    MCU <-->|"MAVLink<br/>Serial1"| FC["Otopilot<br/>ArduPilot<br/>(testte SITL)"]
+    FC <-->|"telemetri"| GCS["Yer kontrol<br/>istasyonu"]

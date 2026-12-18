@@ -1,0 +1,7 @@
+flowchart LR
+    SITL["ArduPlane SITL<br/>(bilgisayar)"] <--> MR["mavlink-router<br/>(bilgisayar)"]
+    MR <--> GCS["Yer istasyonu"]
+    MR <-->|"USB-TTL<br/>Serial1"| MCU["UNO Q · MCU"]
+    PHONE["Telefonda<br/>yaklaşan hedef videosu"] -.-> CAM["Laptop kamerası"]
+    CAM -->|"Wi-Fi, MJPEG 10 fps"| MPU["UNO Q · MPU<br/>perception.py"]
+    MPU -->|Bridge| MCU

@@ -70,7 +70,7 @@ the switch is on INHIBIT.
 > keeps running if Linux freezes. The UNO Q has both on one board with a ready link between them
 > (Bridge). Anywhere else this would be two boards and a link we would have to write ourselves.
 
-> TODO (image): architecture diagram as PNG (the Turkish text has it as Mermaid).
+![Gözcü architecture](diyagram/edeler_architecture.png)
 
 **MPU → MCU over Bridge.** Gözcü uses only one-way Bridge notifications, so a slow MCU can never
 stall perception: `gozcu_hb` (heartbeat, 20 Hz) and `gozcu_trk` (every processed frame: frame number,
@@ -196,6 +196,8 @@ schematic was drawn from this table with `schemdraw` (`docs/devre/`).
 Flight-testing a safety system for a drone was neither safe nor possible in the time of this
 competition, so Gözcü was tested in three layers, each with what it does **not** show:
 
+![Three test layers](diyagram/edeler_test_layers.png)
+
 1. **On the computer:** 334 tests (ground station, the MCU's C++ and its Python twin, Bridge,
    watchdog limits at 149/150 ms and 349/350 ms). The MCU code is also compiled on the PC and flies
    a real ArduPlane SITL through the MCU's port. *Not shown:* the board's real speed and timing.
@@ -208,6 +210,8 @@ competition, so Gözcü was tested in three layers, each with what it does **not
 3. **Hardware in the loop on the bench:** SITL and the ground station on a laptop, mavlink-router
    linking them to the MCU's Serial1 through the USB-TTL, real perception on the MPU watching a
    phone screen through the laptop camera. *Not shown:* real flight and the board's own camera.
+
+![Hardware in the loop](diyagram/edeler_hitl_en.png)
 
 > TODO (image): HITL bench photo (`edeler_hitl_masa.jpg`).
 
@@ -268,7 +272,8 @@ Everything is in the two repositories, step by step with expected output (`docs/
    `mcu/` into a new app; add the **MAVLink** (Oleg Kalachev, 2.0.36) and **Arduino_RouterBridge**
    libraries. `board/bridge_out.py --check` confirms Bridge.
 4. **Ground station and simulation:** `./start.sh` in gozcu-gcs, ArduPlane SITL, mavlink-router with
-   the MCU's UART endpoint.
+   the MCU's UART endpoint. When the MCU resets, Zephyr's boot message also comes out of Serial1;
+   mavlink-router skips those bytes and resynchronises on the next MAVLink frame.
 5. **Avoidance without a camera:** `board/bridge_out.py --fake-threat 12 --from right|left|above|below`.
 
 > TODO: App Lab library screenshot; the full mavlink-router configuration of the bench.

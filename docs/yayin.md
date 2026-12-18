@@ -31,7 +31,7 @@
 | 10 | Sonuçlar ve taahhüt edilen hedefler | `[KISMEN]` | E1 kaydı ve YKİ oturum kayıtları, Dell değerlendirmesi |
 | 11 | Sınırlamalar | `[YAZILDI]` | — |
 | 12 | Kendin kur | `[KISMEN]` | HITL'in tam router yapılandırması |
-| 13 | Lisans ve atıflar | `[YAZILDI]` | üç lisans kaynağının asıl repodan teyidi |
+| 13 | Lisans ve atıflar | `[YAZILDI]` | — |
 
 ## Teslim kuralları (yarışma kılavuzu)
 
@@ -277,7 +277,8 @@ bekleyen bir öneriyi onaylar ya da reddeder, ama kaçınma manevrasını hiçbi
 
 **Kod:** `mcu/gozcu_link.h`, `docs/message_contract.md` (gozcu-gcs); `board/bridge_out.py` (gozcu-model).
 
-> **Yayından önce:** Hub mermaid'i işlemiyorsa diyagram PNG/SVG olarak eklenecek (doğrulanmalı).
+Diyagramın resim hali (Hub ve PDF için): `docs/diyagram/edeler_mimari.png`, İngilizcesi
+`edeler_architecture.png`; kaynakları aynı klasörde `.mmd`.
 
 ---
 
@@ -903,7 +904,10 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 **Ölçmediği:** gerçek uçuş (titreşim, gerçek pozlama, uçağın dönüşü) ve kartın kendi kamerası.
 
-> **Yayından önce:** HITL düzeninin fotoğrafı (`edeler_hitl_masa.jpg` seçildi). Hub mermaid'i işlemiyorsa iki diyagram resim olarak eklenecek.
+İki diyagramın resim hali: `docs/diyagram/edeler_test_katmanlari.png`, `edeler_hitl.png` (İngilizceleri
+`edeler_test_layers.png`, `edeler_hitl_en.png`).
+
+> **Yayından önce:** HITL düzeninin fotoğrafı (`edeler_hitl_masa.jpg` seçildi).
 
 **Kod:** gozcu-gcs `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/host/`,
 `mcu/latency_test/`, `docs/olcum_gunu.md`.
@@ -1120,6 +1124,9 @@ Baud = 115200
 AllowMsgIdOut = 0,30,33,74,76,77
 ```
 
+MCU resetlendiğinde Zephyr'in açılış mesajı Serial1'den de çıkıyor; mavlink-router bu baytları atlayıp
+bir sonraki MAVLink çerçevesinde yeniden senkron oluyor (masada görüldü), bir şey yapmak gerekmiyor.
+
 Uçağı havalandırıp AUTO'da uçurmak için: `.venv/bin/python -E tools/sitl_auto.py` (SITL'e hangi
 adresten bağlanacağı `--conn` ile verilir).
 
@@ -1148,8 +1155,6 @@ Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim), ArduPilot SITL, 
 > - App Lab'de kütüphane ekleme adımı ekran görüntüsüyle (ölçüm günü fotoğraflarından).
 > - HITL'in tam mavlink-router yapılandırması (SITL ve yer istasyonu uç noktaları) ölçüm gününden
 >   sonra eklenecek.
-> - MCU resetlendiğinde Zephyr'in açılış mesajı Serial1'den de çıkıyor; mavlink-router bu gürültüyü
->   atlayıp yeniden senkron oluyor (masada görüldü). Okuyucu için bir cümleyle eklenecek.
 
 ---
 
@@ -1231,12 +1236,8 @@ gozcu-gcs [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
   App Lab'le karta yüklenmesi, karttaki ölçümler ve çekimler.
 
 **Kaynaklar (lisanslar):** paket meta verileri (`pip download`, Aralık 2026); arduino-router:
-<https://github.forks.workers.dev/arduino/arduino-router> (SPDX GPL-3.0-or-later); Arduino_RouterBridge:
+<https://github.com/arduino/arduino-router> (README'deki SPDX GPL-3.0-or-later ve `LICENSE.txt`); Arduino_RouterBridge:
 <https://www.arduinolibraries.info/libraries/arduino_router-bridge>; Arduino Zephyr platformu ve App
-Lab: <https://forum.arduino.cc/t/uno-q-and-open-source/1408801/2>; MAVLink: <https://github.com/Inv3nt0r1/mavlink>
-(MAVLink README'sinin aynası); mavlink-router: meson tanımındaki `license: 'Apache 2.0'`; Halmstad:
+Lab: <https://forum.arduino.cc/t/uno-q-and-open-source/1408801/2>; MAVLink: <https://github.com/mavlink/mavlink>
+`COPYING` (üreteç LGPL-3.0, üretilmiş kod MIT istisnasıyla); mavlink-router: <https://github.com/mavlink-router/mavlink-router> `LICENSE` (Apache-2.0); Halmstad:
 <https://pmc.ncbi.nlm.nih.gov/articles/PMC8573135> ve deponun `LICENSE` dosyası (CC0 1.0).
-
-> **Yayından önce:**
-> - Lisans kaynaklarından üçü ayna sayfa (arduino-router, MAVLink, mavlink-router); asıl repolardan
->   teyit edilmeli.
