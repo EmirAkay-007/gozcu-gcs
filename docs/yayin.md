@@ -562,7 +562,7 @@ verisiyle v2'ye bırakıldı.
 
 ---
 
-## 7. Model ve performans `[KISMEN]`
+## 7. Model ve performans `[YAZILDI]`
 
 ### Veri ve etiketler
 
@@ -628,9 +628,11 @@ doğrulanacak.
 
 ### Hız ve doğruluk kararları
 
-- **FP32, INT8 değil.** INT8'e çevrilen modelde dron recall'u 0,961'den 0,859'a düştü. Uçuş
-  güvenliğinde en pahalı hata kaçırılan bir dron olduğu için FP32'de kalındı; hız başka yerden
-  kazanıldı.
+- **FP32, INT8 değil.** v1'in INT8'e çevrilmiş hali, her sınıftan 128 olmak üzere 512 örnek
+  kırpıntıda karşılaştırıldı: hedef recall'u 0,961'den 0,859'a, 4 sınıf doğruluğu 0,771'den 0,621'e
+  düştü. Asıl kayıp dron sınıfında: FP32'nin dron dediği 87/128 dron, INT8'de 9/128'e indi (39'u arka
+  plan, 60'ı hava aracı sanıldı). Uçuş güvenliğinde en pahalı hata kaçırılan bir dron olduğu için
+  FP32'de kalındı; hız başka yerden kazanıldı (gozcu-model `exports/v1/int8_vs_fp32.txt`).
 - **8 aday, yarım çözünürlük.** Aynı telefon kliplerinde eski ayarın (64 aday, tam çözünürlük)
   gördüğü 189 izin 153'ü yeni ayarda kayboluyor. Bunların çoğu bulut ve çatı kaynaklı yanlış alarm,
   yani kaybolması iyi. Ama 2–4 piksellik kuşlar da kayboluyor ve martı izleri parçalanıyor
@@ -646,11 +648,42 @@ alarm oranı, 4×4 karışıklık matrisi ve kuş → dron, dron → kuş oranla
 bakmak yanıltıcı olurdu: arka plan çoğunlukta olduğu için her şeye "arka plan" diyen bir model bile
 yüksek doğruluk alırdı.
 
-> **Yayından önce (Dell'den gelecek):**
-> - v1 modelinin `eval_test.txt` ve `confusion_test.png` çıktısı: boyut dilimi tablosu, karışıklık
->   matrisi ve kuş ↔ dron oranları buraya girecek.
-> - 0,961 → 0,859'un geldiği INT8 export özeti: hangi kümede ölçüldüğü yazılacak.
-> - v1 eğitiminde Halmstad dışında veri seti kullanıldıysa "Veri ve etiketler"e eklenecek.
+### v1 test sonuçları
+
+Test bölmesi 4454 kırpıntı; bu oturumlar eğitimde de doğrulamada da görülmedi. Karar argmax ile;
+kartta çalışan model (`gozcu_v1_cls96_fp32_b8.tflite`) bu eğitimin (`e4_v1_full`, 60. epoch)
+export'u: 512 örnek kırpıntıda çıkışları laptoptaki export'la birebir aynı. Eğitimde yalnız Halmstad
+verisi kullanıldı (`data/crops/halmstad_v1`).
+
+**Hedef recall** (dron, kuş ya da hava aracına "arka plan değil" demek) **0,957**; arka planda yanlış
+alarm **0,012** (gökte 0,008, dokuda 0,017). Boyuta göre hedef recall (parantezde örnek sayısı):
+
+| Hedef boyu (px) | < 8 | 8–16 | 16–32 | 32–64 | > 64 |
+|---|---|---|---|---|---|
+| Dron | 0,87 (273) | 0,98 (321) | 1,00 (458) | 1,00 (87) | 1,00 (7) |
+| Kuş | 1,00 (229) | 1,00 (229) | 0,97 (80) | 0,92 (12) | – |
+| Hava aracı | 0,98 (154) | 0,99 (147) | 0,88 (43) | 0,86 (349) | 1,00 (54) |
+| **Hepsi** | **0,94 (656)** | **0,99 (697)** | **0,98 (581)** | **0,89 (448)** | **1,00 (61)** |
+
+![v1 karışıklık matrisi, test](model/edeler_v1_confusion_test.png)
+
+| Sınıf | Precision | Recall | n |
+|---|---|---|---|
+| Dron | 0,833 | 0,786 | 1146 |
+| Kuş | 0,691 | 0,915 | 550 |
+| Hava aracı | 0,646 | 0,477 | 747 |
+| Arka plan | 0,949 | 0,988 | 2011 |
+
+Kuş → dron 0,069, dron → kuş 0,013, dron → hava aracı 0,161.
+
+**Nasıl okunmalı.** Gözcü'de iz, sınıftan bağımsız olarak `1 − p(arka_plan)` ile açılır; sınıf yalnız
+YKİ'deki etikette kullanılır, kaçınma kararına girmez. Bu yüzden güvenlik açısından önemli sayı,
+hedefin arka plan sanılma oranı: dronların %3,9'u, kuşların %0,5'i, hava araçlarının %7,8'i. Hava aracı
+sınıfının düşük recall'u (0,477) ve dronların %16'sının hava aracı sanılması etiketi yanlış yapar ama
+kaçınmayı engellemez. En zayıf yer 8 pikselden küçük dronlar (0,87).
+
+Kaynak: gozcu-model `tools/eval_cls.py` çıktısı (`runs/classify/e4_v1_full/eval_test.txt`; `runs/`
+boyutu yüzünden repoda değil).
 
 **Kod:** gozcu-model `tools/build_crops_halmstad.py`, `tools/make_folds.py`, `tools/apply_exclude.py`,
 `configs/e4_full.yaml`, `tools/eval_cls.py`, `tools/compare_cands.py`, `tools/export_board.py`.
