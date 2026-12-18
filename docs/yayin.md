@@ -827,7 +827,7 @@ flowchart TB
 
 ### 1. Bilgisayarda
 
-- **Testler:** gozcu-gcs'te 333 test (yer istasyonu, MCU'nun C++ kodu ve Python ikizi, Bridge
+- **Testler:** gozcu-gcs'te 334 test (yer istasyonu, MCU'nun C++ kodu ve Python ikizi, Bridge
   bağlantısı, gecikme ölçerin aritmetiği; tarayıcı kodunun 50 testi dahil).
 - **Uçtan uca gecikme, kartsız:** gerçek `perception.py`, LED'i yanıp sönen bir 10 fps MJPEG yayını
   ve router'ın yerine geçen bir program. 51 LED değişiminde p50 71 ms, p95 117 ms, kayıp yok. Bu
@@ -903,8 +903,7 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 **Ölçmediği:** gerçek uçuş (titreşim, gerçek pozlama, uçağın dönüşü) ve kartın kendi kamerası.
 
-> **Yayından önce:** HITL düzeninin fotoğrafı (18 Aralık'ta geldi, seçilecek). Test sayısı yayından
-> önce testler yeniden koşularak güncellenecek. Hub mermaid'i işlemiyorsa iki diyagram resim olarak eklenecek.
+> **Yayından önce:** HITL düzeninin fotoğrafı (`edeler_hitl_masa.jpg` seçildi). Hub mermaid'i işlemiyorsa iki diyagram resim olarak eklenecek.
 
 **Kod:** gozcu-gcs `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/host/`,
 `mcu/latency_test/`, `docs/olcum_gunu.md`.
@@ -926,8 +925,8 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 | Zarf dışı önerilerin tamamı reddedilir | bilgisayarda 3000 rastgele durum; kartta INHIBIT ve asgari irtifa | ✓ testlerde; ✓ kartta ikisi de reddedildi | `test_avoid_cpp.py`, 13 Ara `[B3]`, `[B3b]` |
 | ≥ 50 karşılaşma | SITL kampanyası | ✓ 54 | `docs/kampanya/kampanya_g110.txt` |
 | Gözcü açık/kapalı en yakın geçiş | SITL kampanyası | aşağıdaki tablo | `docs/kampanya/kampanya_g110.txt` |
-| Piksel boyutuna göre başarı | `eval_cls.py` | — | Dell `eval_test.txt` |
-| Kuş ↔ dron karışması | `eval_cls.py` | — | Dell `eval_test.txt` |
+| Piksel boyutuna göre başarı | `eval_cls.py`, test bölmesi (4454) | hedef recall < 8 px 0,94, 8–16 px 0,99; < 8 px dron 0,87 (bölüm 7) | `e4_v1_full/eval_test.txt` |
+| Kuş ↔ dron karışması | `eval_cls.py`, test bölmesi | kuş → dron 0,069, dron → kuş 0,013 (bölüm 7) | `e4_v1_full/eval_test.txt` |
 
 **Kampanya özeti** (SITL ArduPlane V4.7.3, 54 karşılaşma, 60° dönüş, +1 s; τ modeli Tracker kuralıyla aynı)
 
