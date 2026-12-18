@@ -497,16 +497,21 @@ The station works against the simulation; on the real board it is being tried no
 current shortcomings, stated openly:
 
 **Gözcü and the board**
-- The station's Gözcü panel has been tested against the stand-in `tools/fake_gozcu.py`, which
-  follows the message contract. The contract is still a draft (version 1) until the board's
-  sketch has been run against it.
+- The board's sketch (`mcu/sketch/`) sends the status, proposal and event part of the message
+  contract (version 1, still a draft), and the station has shown them from the board. It sends
+  no tracks yet and runs AUTO mode only, so the station's WARN and CONFIRM controls have been
+  tried only against the stand-in `tools/fake_gozcu.py`.
 - The MCU's avoidance (`mcu/`) is checked on the computer against `tools/avoid.py` and flies
   SITL from the MCU's port, and the encounter campaign ran it 54 times in SITL. Built in
-  Arduino App Lab and run on the board with the hardware-in-the-loop chain (mavlink-router
-  between SITL, the station and the board's serial adapter), it is being tried now;
-  [docs/olcum_gunu.md](docs/olcum_gunu.md) is the plan.
+  Arduino App Lab and run on the board in the hardware-in-the-loop chain (mavlink-router
+  between SITL, the station and the board's serial adapter), it avoided fake threats, refused
+  on the INHIBIT switch and below the minimum altitude, and turned the plane on proposals that
+  came from the camera (13-17 December, [docs/olcum_gunu.md](docs/olcum_gunu.md)). The
+  camera-to-decision latency and the safe-mode timings were not measured on the board.
 - In the bench set-up the camera is a laptop's, streamed to the board over Wi-Fi at 10 fps,
-  and the intruder is a video played on a phone. The board sends no video to the station yet.
+  and the intruder is a video played on a phone. Perception keeps up at 9.2 frames a second
+  there (the 8 Hz target), but drops to 6.3 when the board decodes 720p H.264 itself. The board
+  sends no video to the station; the laptop's ffmpeg can send the same camera picture to it.
 - `Tk_RATE` does not yet have the vehicle's own rotation removed (see the contract).
 
 **Commands to the autopilot**

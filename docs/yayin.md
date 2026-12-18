@@ -19,17 +19,17 @@
 
 | # | Bölüm | Durum | Beklenen girdi |
 |---|---|---|---|
-| 1 | Özet ve demo videosu | `[ÖLÇÜM]` | B1/B2 çekimleri, kurgu |
+| 1 | Özet ve demo videosu | `[ÖLÇÜM]` | ölçüm günü E1 çekimi (Halmstad), kurgu |
 | 2 | Problem | `[YAZILDI]` | yeni SHT-İHA'nın transponder hükmü |
 | 3 | Çözüm ve mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
 | 4 | Yapım aşamaları | `[KISMEN]` | her aşama için bir görsel |
-| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | jumper ve hub bilgisi, şemanın kablolamayla karşılaştırılması, fotoğraflar |
+| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | D7↔D9 ve D5 düzeltmesinin videoda görülmesi, kartın beslemesi, fotoğraf seçimi |
 | 6 | Algı hattı | `[YAZILDI]` | gökyüzü maskesi süresinin kaynağı |
 | 7 | Model ve performans | `[KISMEN]` | Dell: boyut dilimi recall'u, karışıklık matrisi, INT8 özeti |
-| 8 | MCU karar mantığı | `[YAZILDI]` | ana sketch'in kartta denenmesi (ölçüm günü B) |
-| 9 | Test yöntemi | `[KISMEN]` | HITL düzeninin fotoğrafı |
-| 10 | Sonuçlar ve taahhüt edilen hedefler | `[ÖLÇÜM]` | A1–A4, B1–B4, Dell değerlendirmesi |
-| 11 | Sınırlamalar | `[YAZILDI]` | ölçüm gününden gelecek yeni maddeler |
+| 8 | MCU karar mantığı | `[YAZILDI]` | dört kenarın kartta görülmesi (ölçüm günü E1) |
+| 9 | Test yöntemi | `[YAZILDI]` | HITL fotoğrafının seçimi |
+| 10 | Sonuçlar ve taahhüt edilen hedefler | `[KISMEN]` | E1 kaydı ve YKİ oturum kayıtları, Dell değerlendirmesi |
+| 11 | Sınırlamalar | `[YAZILDI]` | — |
 | 12 | Kendin kur | `[KISMEN]` | HITL'in tam router yapılandırması |
 | 13 | Lisans ve atıflar | `[YAZILDI]` | Halmstad veri lisansı, v1 veri setleri |
 
@@ -88,16 +88,21 @@ için Hub'a 30 Aralık'ta, ilk gün yayınlamak avantaj.
   denetler ve otopilota tek komutu o verir. Test: masada kart, SITL'de uçan uçak (HITL).
 - Üç-dört öne çıkan sonuç, bölüm 10'daki tablodan (ölçüm gününden sonra seçilecek). Aday:
   kafa kafaya hafif uçakta NMAC 6/6 → 0/6 (SITL kampanyası, bkz. bölüm 10).
-- 6,3 kare/s'nin ≥ 8 Hz hedefinin altında kaldığı özette de bir cümleyle söylenir (bölüm 10, 11).
-- **Demo videosu (30–60 s), öneri akış:**
+- Hız iki koşuluyla söylenir: HITL düzeninde kart 9,2 kare/s işliyor (≥ 8 Hz tuttu, kaynak 10 fps ile
+  sınırlı); kart 720p H.264'ü kendisi çözerken 6,3 kare/s'ye düşüyor (bölüm 7, 10, 11).
+- Kartta ölçülemeyenler de bir cümleyle söylenir: kameradan karara gecikme ve güvenli moda geçiş
+  süreleri (bölüm 10).
+- **Demo videosu (60–90 s), öneri akış:**
   1. 0–5 s: başlık, tek cümle problem.
-  2. 5–15 s: masa düzeni (kamera, telefonda yaklaşan hedef videosu, kart, LED'ler) [B2 telefon çekimi].
-  3. 15–45 s: bölünmüş ekran: masa | SITL haritası + YKİ. τ düşer, öneri, yön LED'i, uçağın
-     dönüşü, hedef geçince AUTO'ya dönüş [B2 ekran kaydı].
-  4. 45–60 s: kısa ret (INHIBIT, orta LED) [B3] ve güvenli mod (D5) [B4]; kapanışta repo adresleri.
-- Yedek: B2 tutmazsa ana sahne B1 (kamerasız `--fake-threat`) olur ve videoda bu açıkça yazılır.
+  2. 5–15 s: masa düzeni (laptop kamerası, telefonda `V_DRONE_001`, kart, LED'ler) [E1 telefon çekimi].
+  3. 15–45 s: bölünmüş ekran: masa | SITL haritası + YKİ (video panelinde kamera görüntüsü). τ düşer,
+     öneri, yön LED'i, uçağın dönüşü, hedef geçince AUTO'ya dönüş [E1 ekran kaydı].
+  4. 45–75 s: dört kenar, sahte tehditlerle (sağ, sol, yukarı, aşağı) ve her birinin sonunda güvenli
+     mod (D5) [E1]; kapanışta repo adresleri.
+- 17 Aralık'taki ilk gerçek zincir çekimi yayında kullanılmaz: telefonda başkasına ait YouTube
+  videoları oynatılmıştı. E1 tutmazsa ana sahne sahte tehditler olur ve videoda bu açıkça yazılır.
 
-**Kaynaklar:** `docs/olcum_gunu.md` (B1–B4), seçilen klip Halmstad `V_DRONE_001`.
+**Kaynaklar:** `docs/olcum_gunu.md` (B, E), seçilen klip Halmstad `V_DRONE_001`.
 
 **Açık:** Videonun barındırılacağı yer (YouTube liste dışı mı?) ve Hub'a gömme biçimi.
 
@@ -251,8 +256,8 @@ MCU, MPU'ya iki ayrı açıdan güvenmeyi bırakabilir:
 
 Hangisi olursa olsun MCU güvenli moda geçer: D5 LED'i yanar, yeni öneri yapılmaz. Taahhüt edilen
 hedefler 200 ms ve 500 ms; eşikler bilerek bunların altında seçildi ki MCU'nun fark etme süresi de
-hedefin içinde kalsın. Kalp atışı 50 ms'de bir geliyor, iz raporu kartta 100–170 ms'de bir; yani
-eşikler 3 kayıp kalp atışına ve 2–3 kayıp kareye karşılık geliyor. İki ayrı watchdog olmasının
+hedefin içinde kalsın. Kalp atışı 50 ms'de bir geliyor, iz raporu kartta ~110 ms'de bir (9,2 kare/s,
+bölüm 7); yani eşikler 3 kayıp kalp atışına ve ~3 kayıp kareye karşılık geliyor. İki ayrı watchdog olmasının
 nedeni, ikinci durumun birincisinden ayırt edilememesi: kamera donduğunda MPU hâlâ kalp atışı
 gönderir.
 
@@ -328,14 +333,18 @@ ve kartta gecikmeyle güvenli modu ölçecek ayrı bir sketch yazıldı (bölüm
 
 ### 7. Masada HITL ve ölçüm günü (13–18 Aralık)
 
-Kart, Bridge ve MCU kodu, SITL'deki uçakla aynı masada birleştirildi; ölçümler ve demo çekimleri
-yapıldı (bölüm 9, 10).
+Kart, Bridge ve MCU kodu, SITL'deki uçakla aynı masada birleştirildi (bölüm 9, 10). 13 Aralık'ta
+kamerasız kaçınma ve iki ret kartta onaylandı, 60 s'lik canlı ölçümde algı 9,2 kare/s'ye çıktı.
+17 Aralık'ta zincir ilk kez uçtan uca çalıştı: telefondaki dron videosundan gelen iki öneri SITL'deki
+uçağı döndürdü. Fotoğraflar ve kablolama notları bir hatayı da gösterdi: iki LED'in kabloları, kodun
+beklediğinin ayna görüntüsü olacak şekilde takılmıştı; bu yüzden kart hangi yöne konursa konsun iki
+manevra yanlış kenarda görünüyordu. Düzeltme, iki kablonun yerini değiştirmekti (ölçüm günü E0).
 
 > **Yayından önce (görseller):** her aşama için bir görsel.
 > - Aşama 1: yer istasyonu ekran görüntüsü (`docs/screenshots/interface.jpg` var).
 > - Aşama 2: eğitim eğrisi ve karışıklık matrisi (Dell'den).
 > - Aşama 3: gökyüzü maskesinin bir telefon karesindeki hali, maskeli ve maskesiz aday karşılaştırması.
-> - Aşama 4–7: kartın, kablolamanın ve masa düzeninin fotoğrafları (ölçüm günü, arkadaştan).
+> - Aşama 4–7: kartın, kablolamanın ve masa düzeninin fotoğrafları (18 Aralık'ta geldi, seçilecek).
 > - Aşama 6: kampanyadan bir karşılaşmanın SITL haritasındaki izi.
 
 ---
@@ -598,18 +607,26 @@ komşu karelerde yer değiştirdiği için nesne, 136'sı hedef pencerede ama me
 
 Tarif: gozcu-model `configs/e4_full.yaml`. Ultralytics 8.4.220.
 
-### Kartta hız (12 Aralık)
+### Kartta hız (12–17 Aralık)
 
-UNO Q 4 GB'ta, 720p 30 fps bir telefon klibiyle (141109):
+UNO Q 4 GB'ta, iki kaynakla. 12 Aralık: 720p 30 fps bir telefon klibi (141109), kartın kendisi
+çözüyor. 13 ve 17 Aralık: HITL düzeni, laptop kamerasının Wi-Fi üzerinden 10 fps MJPEG yayını.
 
-| Ayar | Canlı, toplam p95 | Dosyadan, toplam p95 |
-|---|---|---|
-| 64 aday, tam çözünürlükte aday üretimi (ilk ayar) | 1088 ms | — |
-| **8 aday, yarım çözünürlük, 3 iş parçacığı (seçilen)** | **~168 ms (~6,3 kare/s)** | **103 ms** |
+| Ayar ve kaynak | Kare/s | Toplam p95 | Yakalama → çıkış p95 |
+|---|---|---|---|
+| 64 aday, tam çözünürlük; 720p H.264 klip (ilk ayar) | ~1 | 1088 ms | — |
+| 8 aday, yarım çözünürlük, 3 iş parçacığı; 720p H.264 klip | ~6,3 | ~168 ms | — |
+| aynı ayar; klip dosyadan, oynatma hızı beklenmeden | ~10 | 103 ms | — |
+| **aynı ayar; laptop kamerası, 10 fps MJPEG, 60 s (13 Aralık)** | **9,21** | **105 ms** | **118 ms** |
+| aynı ayar; gerçek zincir, dron videosu, 45 s (17 Aralık) | 9,13 | 112 ms | 141 ms |
 
-"Canlı" ölçümde klip kamera hızında oynatılıyor ve 720p H.264'ü arka planda çözmek işlemciyi algıyla
-paylaşıyor; aradaki farkın nedeni bu. İşlemci sıcaklığı 50–59 °C arasında kaldı. Sonuç ≥ 8 Hz
-hedefinin altında; bölüm 10 ve 11'de bunu açıkça yazıyoruz.
+720p H.264'ü kartta çözmek işlemciyi algıyla paylaşıyor; 6,3 ile 10 arasındaki farkın nedeni bu.
+MJPEG yayınında çözme ucuz ve algı kaynağa yetişiyor: 13 Aralık'ta kaynağın verdiği 567 karenin
+553'ü işlendi. Bu ölçümde telefonda boş bir gökyüzü videosu vardı ve her karede 8 adayın 8'i de
+sınıflandırıldı, yani sınıflandırıcı tam yükteydi; 60 s'de hiç iz açılmadı. İşlemci sıcaklığı 41–51 °C
+(13 Aralık), 50–59 °C (12 Aralık). HITL düzeninde ≥ 8 Hz hedefi tuttu; tavanı kaynağın 10 fps'i
+belirliyor (bölüm 10, 11). 17 Aralık satırı çekim sırasındaki ekrandan okundu; kayıt dosyası gelince
+doğrulanacak.
 
 ### Hız ve doğruluk kararları
 
@@ -834,7 +851,11 @@ istasyonuna ve bir USB-TTL dönüştürücü üzerinden MCU'nun Serial1'ine bağ
 otopilotla nasıl konuşacaksa öyle konuşuyor. MPU'da gerçek algı çalışıyor; laptop kamerası, telefonda
 oynatılan yaklaşan hedef videosunu çekip karta yayınlıyor.
 
-Bu düzende iki zamanlama doğrudan kartta ölçülüyor (`docs/olcum_gunu.md`):
+Kartta bu düzenle denenenler (13–17 Aralık): kamerasız kaçınma (sağdan tehdit → sola dönüş,
+yukarıdan tehdit → alçalma), iki ret (anahtar INHIBIT; 60 m'de alçalma, asgari irtifa), 60 s'lik canlı
+hız ölçümü ve gerçek zincir. Bridge'de her denemede gönderilen 362 mesajın hiçbiri hata vermedi.
+
+İki zamanlama için kartta ölçüm yöntemi hazırlandı ama bu sürümde uygulanamadı (bölüm 10, 11):
 
 - **Kameradan karara gecikme:** ayrı bir ölçüm sketch'i, D8'deki LED'i 0,8–1,5 s arası rastgele
   aralıklarla yakıp söndürüyor. Kamera LED'i görüyor, algı her karede LED bölgesinin parlaklığını
@@ -851,8 +872,8 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 **Ölçmediği:** gerçek uçuş (titreşim, gerçek pozlama, uçağın dönüşü) ve kartın kendi kamerası.
 
-> **Yayından önce:** HITL düzeninin fotoğrafı (ölçüm günü). Test sayısı yayından önce testler
-> yeniden koşularak güncellenecek. Hub mermaid'i işlemiyorsa iki diyagram resim olarak eklenecek.
+> **Yayından önce:** HITL düzeninin fotoğrafı (18 Aralık'ta geldi, seçilecek). Test sayısı yayından
+> önce testler yeniden koşularak güncellenecek. Hub mermaid'i işlemiyorsa iki diyagram resim olarak eklenecek.
 
 **Kod:** gozcu-gcs `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/host/`,
 `mcu/latency_test/`, `docs/olcum_gunu.md`.
@@ -863,15 +884,15 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 
 **Amaç:** Hedef ↔ ölçüm ↔ sonuç tek tabloda; tutmayanlar da.
 
-**Hedef tablosu (doldurulacak)**
+**Hedef tablosu**
 
 | Hedef | Nasıl ölçüldü | Sonuç | Kaynak |
 |---|---|---|---|
-| Algı ≥ 8 Hz | kart, canlı MJPEG | 6,3 kare/s canlı; dosya modunda ~10 kare/s; **tutmadı**, gerekçe bölüm 11 | 12 Ara ölçümü, `[A1]` |
-| Kameradan karara gecikme p95 < 250 ms | LED testi, 100 değişim | — | `[A2]` |
-| Güvenli mod: MPU sustu < 200 ms | `kill -STOP`, 10 tekrar | — | `[A3]` |
-| Güvenli mod: kamera dondu < 500 ms | `pkill -STOP ffmpeg`, 10 tekrar | — | `[A4]` |
-| Zarf dışı önerilerin tamamı reddedilir | bilgisayarda 3000 rastgele durum; kartta INHIBIT ve asgari irtifa | testlerde ✓; kart — | `test_avoid_cpp.py`, `[B3]`, `[B3b]` |
+| Algı ≥ 8 Hz | kart, HITL düzeni (laptop kamerası, 10 fps MJPEG), 60 s | ✓ 9,21 kare/s; kart 720p H.264'ü kendisi çözerken 6,3 (bölüm 7, 11) | 13 Ara `[A1]` (`canli_60s.jsonl`), 12 Ara |
+| Kameradan karara gecikme p95 < 250 ms | LED testi, 100 değişim | **ölçülmedi.** Algının kendi içinde yakalamadan çıkışa p95 118 ms (gerçek zincirde 141 ms); kamera aktarımı ve Bridge bu sayıda yok | 13 Ara `[A1]`, 17 Ara ekran |
+| Güvenli mod: MPU sustu < 200 ms | `kill -STOP`, 10 tekrar | **süre ölçülmedi.** Eşik 150 ms, sınırı bilgisayarda test edildi (149/150 ms); kartta algı durunca YKİ'de `Safe mode: MPU silent` görüldü | `test_gozcu_link.py`, 17 Ara video |
+| Güvenli mod: kamera dondu < 500 ms | `pkill -STOP ffmpeg`, 10 tekrar | **süre ölçülmedi.** Eşik 350 ms, sınırı bilgisayarda test edildi (349/350 ms); kartta algı açılırken `Safe mode: perception stale` görüldü | `test_gozcu_link.py`, 17 Ara video |
+| Zarf dışı önerilerin tamamı reddedilir | bilgisayarda 3000 rastgele durum; kartta INHIBIT ve asgari irtifa | ✓ testlerde; ✓ kartta ikisi de reddedildi | `test_avoid_cpp.py`, 13 Ara `[B3]`, `[B3b]` |
 | ≥ 50 karşılaşma | SITL kampanyası | ✓ 54 | `docs/kampanya/kampanya_g110.txt` |
 | Gözcü açık/kapalı en yakın geçiş | SITL kampanyası | aşağıdaki tablo | `docs/kampanya/kampanya_g110.txt` |
 | Piksel boyutuna göre başarı | `eval_cls.py` | — | Dell `eval_test.txt` |
@@ -893,7 +914,11 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 - Zayıf hücreler açıkça yazılır: yandan kesen hafif uçak 6'nın 5'inde görüş alanına girmiyor;
   kafa kafaya küçük dron 6'nın 4'ünde τ yok, 2'sinde görülmedi (son ana kadar < 10 px); kafa kafaya
   büyük dron öneri 5 s önce, en yakın geçiş 6 → 90 m ama yine NMAC.
-- Gerçek zincir (B2): öneri anındaki τ, LED, SITL dönüşü; YKİ kaydından zaman çizelgesi.
+- **Gerçek zincir (17 Aralık):** telefondaki dron videosundan iki öneri geldi (#13 ve #14, ikisi de
+  sağa dönüş). Uçak GUIDED'da döndü. #13'te kaçınma 20 s sınırıyla bitti ("timed out"); büyük
+  olasılıkla videodaki hedef yaklaşmayı sürdürdüğü için. #14'te hedef geçince bitti. Öneri anındaki τ ve zaman çizelgesi
+  YKİ'nin oturum kaydı ve kartın `demo_*.jsonl`'u gelince yazılacak.
+- **Canlı yanlış alarm:** 60 s'lik boş gökyüzü videosunda (13 Aralık) hiç iz açılmadı.
 - Yanlış öneri: `tools/find_demo_clips.py` taraması (291 video; öneri üreten klip 1,20'de 123,
   1,10'da 148); telefon kliplerinde çatı/bina kaynaklı yanlış öneriler (141551, 141604).
 
@@ -930,13 +955,21 @@ dronda 11 m'den 94 m'ye çıkıyor. Nedenleri tek tek:
 Kampanyadaki kamera ayrıca ideal: yanlış alarm, sınıf hatası ve kaçırılan kare yok. Gerçek algıyla
 sonuçlar daha kötü olabilir.
 
-### Hız hedefin altında
+### Hız kaynağa bağlı
 
-Kartta canlı algı ~6,3 kare/s; taahhüt edilen ≥ 8 Hz'in altında. Algının kendisi kartta kare başına
-~103 ms (~10 kare/s) sürüyor. Canlıda aradaki fark, görüntüyü çözmenin (720p H.264 ya da laptoptan
-gelen MJPEG) aynı dört çekirdeği algıyla paylaşması. Kamera zaten 10 fps'de sınırlı. Yapılabilecekler:
-donanımsal video çözme, kartın kendi kamerasından daha düşük çözünürlükte okuma, INT8'in dron
-recall'unu düşürmeyen bir nicemleme (bölüm 7).
+HITL düzeninde kart 9,2 kare/s işliyor ve ≥ 8 Hz hedefi tutuyor, ama pay az: tavan kaynağın 10 fps'i
+ve algı kare başına ~105 ms'ye (p95) kadar çıkıyor. Kart 720p H.264'ü kendisi çözmek zorunda kalınca
+çözme aynı dört çekirdeği algıyla paylaşıyor ve hız 6,3 kare/s'ye düşüyor. Kartın kendi kamerasıyla hız
+ölçülmedi. Yapılabilecekler: donanımsal video çözme, kameradan daha düşük çözünürlükte okuma, INT8'in
+dron recall'unu düşürmeyen bir nicemleme (bölüm 7).
+
+### Kartta ölçülemeyenler
+
+Kameradan karara gecikme (LED yöntemi) ve güvenli moda geçiş süreleri için yöntem ve ölçüm sketch'i
+hazır (`mcu/latency_test/`, bölüm 9) ama kartla çalışılabilen sürede uygulanamadı. Bunların yerine:
+algının kendi içindeki gecikme (p95 118 ms) kartta ölçüldü; watchdog eşikleri bilgisayarda sınırlarında
+test edildi ve iki güvenli mod da kartta görüldü. Uçtan uca gecikme ve fark etme süreleri sayı olarak
+iddia edilmiyor.
 
 ### Test düzeni uçuş değil
 
@@ -968,8 +1001,6 @@ recall'unu düşürmeyen bir nicemleme (bölüm 7).
   ama sayfasını açabilen herkes komut gönderebilir.
 - **Tek kamera, tek hedef.** MCU yalnız en tehlikeli izi alıyor; aynı anda iki tehdit için bir
   koordinasyon yok.
-
-> **Yayından önce:** ölçüm günü (A1–A4, B1–B4) yeni bir sınırlama gösterirse buraya eklenecek.
 
 **Kaynaklar:** gozcu-gcs `docs/kampanya/kampanya_g110.txt`; gozcu-model `gozcu/sky.py`; bölüm 6, 7, 9.
 
