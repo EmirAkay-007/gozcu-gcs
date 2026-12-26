@@ -572,7 +572,7 @@ current shortcomings, stated openly:
   Engineering, Atatürk University: the ground station, the perception pipeline and its model
   ([gozcu-model](https://github.com/EmirAkay-007/gozcu-model)), the MCU library and the
   board's sketch in `mcu/`, the simulation and the encounter campaign.
-- **Ömer Mahfuz** ([maRhfzN](https://github.com/maRhfzN)): the board's set-up and wiring,
+- **Ömer Mahfuz Eren** ([maRhfzN](https://github.com/maRhfzN)): the board's set-up and wiring,
   putting the sketch on it with App Lab, and the measurements and recordings on it.
 
 Built on the work of others: ArduPilot and its SITL, Gazebo and ardupilot_gazebo, pymavlink,

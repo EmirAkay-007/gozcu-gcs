@@ -1,6 +1,6 @@
 # Gözcü: Arduino UNO Q ile küçük İHA'lar için kameralı algıla ve kaçın sistemi
 
-**Edeler Takımı:** Hüseyin Emir Akay, Ömer Mahfuz · **Kategori:** Yapay Zekâ
+**Edeler Takımı:** Hüseyin Emir Akay, Ömer Mahfuz Eren · **Kategori:** Yapay Zekâ
 
 **Demo videosu:** `edeler_video.mp4` (86 saniye)
 
@@ -284,4 +284,4 @@ Yarışmayı düzenleyen Robotistan'a, kartı geliştiren Arduino'ya, veri setin
 ## 11. Takım
 
 - **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Atatürk Üniversitesi Bilgisayar Mühendisliği: yer istasyonu, algı ve model, mikrodenetleyici kodu, simülasyon.
-- **Ömer Mahfuz** ([maRhfzN](https://github.com/maRhfzN)): kartın kurulumu ve kablolaması, sketch'in App Lab ile yüklenmesi, karttaki ölçümler ve çekimler.
+- **Ömer Mahfuz Eren** ([maRhfzN](https://github.com/maRhfzN)): kartın kurulumu ve kablolaması, sketch'in App Lab ile yüklenmesi, karttaki ölçümler ve çekimler.

@@ -1251,7 +1251,7 @@ gozcu-gcs [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 - **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Atatürk Üniversitesi
   Bilgisayar Mühendisliği: yer istasyonu, algı hattı ve model, MCU kütüphanesi ve ana sketch (`mcu/`),
   simülasyon ve karşılaşma kampanyası.
-- **Ömer Mahfuz** ([maRhfzN](https://github.com/maRhfzN)): kartın kurulumu ve kablolaması, sketch'in
+- **Ömer Mahfuz Eren** ([maRhfzN](https://github.com/maRhfzN)): kartın kurulumu ve kablolaması, sketch'in
   App Lab'le karta yüklenmesi, karttaki ölçümler ve çekimler.
 
 **Kaynaklar (lisanslar):** paket meta verileri (`pip download`, Aralık 2026); arduino-router:

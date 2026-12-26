@@ -14,7 +14,7 @@ nearest names on the list). No component names.
 
 **Cover:** `gorsel/edeler_kapak.jpg`
 
-**Category:** Artificial Intelligence · **Team:** Edeler (Hüseyin Emir Akay, Ömer Mahfuz)
+**Category:** Artificial Intelligence · **Team:** Edeler (Hüseyin Emir Akay, Ömer Mahfuz Eren)
 
 ---
 
@@ -409,5 +409,5 @@ simulated aircraft without a board, follow *The whole chain on one computer* in 
 - **Hüseyin Emir Akay** ([EmirAkay-007](https://github.com/EmirAkay-007)), Atatürk University,
   Computer Engineering: ground station, perception and model, MCU library and main sketch,
   simulation and the encounter campaign.
-- **Ömer Mahfuz** ([maRhfzN](https://github.com/maRhfzN)): board set-up and wiring, loading the
+- **Ömer Mahfuz Eren** ([maRhfzN](https://github.com/maRhfzN)): board set-up and wiring, loading the
   sketch with App Lab, measurements and recordings on the board.

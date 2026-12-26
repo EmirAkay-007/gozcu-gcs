@@ -17,7 +17,7 @@ maker.robotistan.com üzerinde yayınlanması için gerekli dosyaları iletiyoru
 
 **Takım Adı:** Edeler
 
-**Takım Üyeleri:** Hüseyin Emir Akay, Ömer Mahfuz
+**Takım Üyeleri:** Hüseyin Emir Akay, Ömer Mahfuz Eren
 
 **Proje Kategorisi:** Yapay Zekâ
 
