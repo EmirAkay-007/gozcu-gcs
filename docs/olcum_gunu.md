@@ -194,7 +194,7 @@ boşluk yok (kılavuz kuralı).
 **Dosyalar:**
 
 - [ ] **App Lab app'inin ZIP'i**: ana app (ölçüm app'i değil) App Lab'den dışa aktarılsın ya da app
-      klasörü ZIP'lensin; adı `edeler_app_lab_v1.zip`. Hub'a *ADD ARDUINO APP* ile yüklenecek. ZIP
+      klasörü ZIP'lensin; adı `edeler_gozcu_app_lab_v1.zip`. Hub'a *ADD ARDUINO APP* ile yüklenecek. ZIP
       açılabilir olsun, gereksiz dosya içermesin, içinde parola ya da anahtar olmasın.
 - [ ] **Parça kontrolü**: malzeme listesindeki her parça kartta gerçekten kullanılan parçayla aynı
       mı (LED renkleri, direnç değerleri, anahtar tipi, USB-TTL modeli, hub)? Farkları not et.

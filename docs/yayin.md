@@ -8,7 +8,7 @@
 ## Bu dosya nasıl kullanılır
 
 - **Tek kaynak burası.** Arduino Project Hub'a İngilizce (zorunlu; ayrı dosya `docs/yayin_en.md`),
-  maker.robotistan.com'a Türkçe (e-postayla, Word/PDF) buradan gider. Önce Türkçe biter.
+  maker.robotistan.com'a Türkçe (`docs/yayin_tr.md`; Word/PDF olarak `edeler_blog`) buradan kısaltılır.
 - **Her sayının kaynağı yazılır.** Kaynak bir dosya, bir betiğin çıktısı ya da ölçüm günü kodudur
   (`[A1]` … `[B4]`, bkz. `docs/olcum_gunu.md`). Kaynağı olmayan sayı metne girmez.
 - **Durum etiketleri:** `[KARTSIZ]` şimdi yazılabilir · `[ÖLÇÜM]` ölçüm gününü (17–18 Ara) bekler ·

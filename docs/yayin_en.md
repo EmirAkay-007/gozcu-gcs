@@ -30,8 +30,9 @@ the board on the bench flying a simulated ArduPilot plane (hardware in the loop)
 What we measured:
 
 - **9.2 frames/s** of live perception on the board in the bench set-up (target ≥ 8 Hz).
-- In 54 simulated encounters against a real autopilot, a **head-on light aircraft went from 6/6 near
-  mid-air collisions to 0/6**: the proposal comes ~9 s before impact, closest approach 202 m.
+- In simulation against a real autopilot, **none of the 6 encounters with a head-on light aircraft
+  ended in a near mid-air collision**: the proposal comes ~9 s before impact, closest approach 202 m.
+  In the other encounter types the distance opened, but mostly not enough (see Limitations).
 - Out-of-envelope proposals (switch on INHIBIT, descending below the minimum altitude) were
   **refused on the board**, as in 3000 randomised cases on the computer.
 - A **real drone in a recorded clip turned the simulated aircraft** in 5 runs out of 5 (on a computer,
@@ -77,7 +78,7 @@ the switch is on INHIBIT.
 > keeps running if Linux freezes. The UNO Q has both on one board with a ready link between them
 > (Bridge). Anywhere else this would be two boards and a link we would have to write ourselves.
 
-![Gözcü architecture](diyagram/edeler_architecture.png)
+![Gözcü architecture](diyagram/edeler_mimari_ozet_en.png)
 
 **MPU → MCU over Bridge.** Gözcü uses only one-way Bridge notifications, so a slow MCU can never
 stall perception: `gozcu_hb` (heartbeat, 20 Hz) and `gozcu_trk` (every processed frame: frame number,
@@ -103,8 +104,7 @@ shrink it further. So cheap classic image processing finds **where to look** at 
 the neural network only answers **what it is** for those small patches. Every frame, in grey scale:
 
 1. **Sky mask** (~1–1.6 ms at 1280×720 on a PC; not timed separately on the board): ground is found at ~160 px width (dark-and-textured or very textured
-   regions); sky is what is left and touches the top edge. Our first phone recordings showed why:
-   the most contrasted spots came from buildings and trees and pushed a real gull out of the list.
+   regions); sky is what is left and touches the top edge.
 2. **Candidates:** morphological top-hat and black-hat for small bright and dark blobs, with a
    threshold computed from sky pixels only; at most 8 candidates, searched at half resolution.
 3. **Crop:** a square window four times the object, 32–256 px, taken from the full-resolution frame
@@ -153,9 +153,79 @@ of drones, 0.5 % of birds, 7.8 % of aircraft. Bird → drone confusion is 6.9 %,
 0.859, and drones correctly called drones fell from 87/128 to 9/128. A missed drone is the most
 expensive error here, so we kept FP32 and found the speed elsewhere.
 
-![Confusion matrix on the test images](model/edeler_v1_confusion_test.png)
-
 ![Perception locking on a drone: track, size and τ](gorsel/edeler_kilitlenme_en.jpg)
+
+## How we built it
+
+Every stage ended with a measurement, and that measurement decided the next stage.
+
+**Stage 1: the contract and the ground station first.** Before touching the board we wrote down what
+the microcontroller and the ground station say to each other. The ground station was built to that
+contract and tried in simulation against a program that imitates Gözcü, so when the board arrived only
+one side was new.
+
+![The ground station in simulation: camera picture, tracks, map and Gözcü's decision](screenshots/interface.jpg)
+
+**Stage 2: data and model.** Label readers, the crop generator and training. Part of the first model's
+mistakes were label mistakes: unlabelled birds and drones sat in the background class. We found and
+removed 430 of those crops.
+
+![Confusion matrix on the test images](model/edeler_karisiklik_en.png)
+
+**Stage 3: real footage and the sky mask.** Our phone recordings of the sky taught the first big
+lesson: the most contrasted spots came from buildings and trees and pushed a real gull out of the list.
+The sky mask came from that.
+
+![Left, no mask: most of the 8 candidates go to the field. Right, with the mask: the field is out, the candidates are in the sky and on the horizon](gorsel/edeler_gokyuzu_maskesi.jpg)
+
+**Stage 4: speed on the board.** The first measurement on the board was 1088 ms per frame (p95). Eight
+candidates instead of 64, a half-resolution search and three threads brought it to about 168 ms; an
+MJPEG source instead of H.264 brought it to 105 ms.
+
+![The Arduino UNO Q and its connections](gorsel/edeler_kart_yakin.jpg)
+
+**Stage 5: the decision code on the microcontroller.** The avoidance was written in Python, flown in
+simulation and then translated to C++; tests pin both versions to the same decision. A physical
+ARM/INHIBIT switch has the last word: on INHIBIT nothing is flown.
+
+![ARM/INHIBIT switch with its safety cover](gorsel/edeler_anahtar.jpg)
+
+**Stage 6: 54 simulated encounters.** The campaign showed two mistakes. The avoidance ended too early:
+the turn took the target out of view and the aircraft went back to its mission, towards the threat; now
+it waits until the last τ has run out. And τ came too late: lowering the growth rule from 20 % to 10 %
+moved the proposal from 5 to 9 seconds before impact.
+
+![Head-on light aircraft: what the growth rule changed](gorsel/edeler_kampanya_en.png)
+
+**Stage 7: real board, simulated aircraft.** A camera watches a screen, Wi-Fi carries the picture to the
+board, perception and decision run on the board, and the aircraft flies in simulation. Looking at the
+photos we noticed that two LED wires were swapped, so two manoeuvres showed on the wrong edge; swapping
+them back fixed it.
+
+![The bench: a laptop camera watches a tablet, the board runs perception and the decision (the third-party video on the tablet is blurred)](gorsel/edeler_kamera_duzeni.jpg)
+
+**Stage 8: four directions and a real drone.** Finally we tried all four directions on the board and ran
+the whole chain on a clip of a real drone; both are in Results.
+
+## Hardware and wiring
+
+| Pin | Use |
+|---|---|
+| D0 / D1 (Serial1) | MAVLink through a CP2102 USB-TTL to mavlink-router, 115200 baud |
+| D3 | ARM/INHIBIT switch to GND, `INPUT_PULLUP`, LOW = ARM |
+| D5 | safe-mode LED |
+| D6 / D7 | top-left / top-right LED |
+| D8 | middle LED: refused proposal |
+| D9 / D10 | bottom-left / bottom-right LED |
+
+Each LED has a 330 Ω resistor (~4 mA at 3.3 V). The CP2102's supply pin is left unconnected. The
+schematic was drawn from this table with `schemdraw` (`docs/devre/`).
+
+![Schematic](devre/edeler_devre_semasi_en.png)
+
+![The board, the USB-TTL and the LEDs on the breadboard](gorsel/edeler_proje.jpg)
+
+![USB-TTL: only RXD, TXD and GND are connected](gorsel/edeler_usb_ttl.jpg)
 
 ## Decision logic on the MCU
 
@@ -184,28 +254,6 @@ The decision code (`mcu/avoid.cpp`) is 844 bytes at `-Os` for the Cortex-M33, us
 the whole flow. Of the three modes in the contract (WARN, CONFIRM, AUTO), the v1 sketch implements
 AUTO; the ground-station side of the other two exists and was tested against a simulated Gözcü.
 
-## Hardware and wiring
-
-| Pin | Use |
-|---|---|
-| D0 / D1 (Serial1) | MAVLink through a CP2102 USB-TTL to mavlink-router, 115200 baud |
-| D3 | ARM/INHIBIT switch to GND, `INPUT_PULLUP`, LOW = ARM |
-| D5 | safe-mode LED |
-| D6 / D7 | top-left / top-right LED |
-| D8 | middle LED: refused proposal |
-| D9 / D10 | bottom-left / bottom-right LED |
-
-Each LED has a 330 Ω resistor (~4 mA at 3.3 V). The CP2102's supply pin is left unconnected. The
-schematic was drawn from this table with `schemdraw` (`docs/devre/`).
-
-![Schematic](devre/edeler_devre_semasi.png)
-
-![The board, the USB-TTL and the LEDs on the breadboard](gorsel/edeler_proje.jpg)
-
-![USB-TTL: only RXD, TXD and GND are connected](gorsel/edeler_usb_ttl.jpg)
-
-![ARM/INHIBIT switch with its safety cover](gorsel/edeler_anahtar.jpg)
-
 ## How we tested
 
 Flight-testing a safety system for a drone was neither safe nor possible in the time of this
@@ -226,11 +274,7 @@ competition, so Gözcü was tested in three layers, each with what it does **not
    linking them to the MCU's Serial1 through the USB-TTL, real perception on the MPU watching a
    phone or tablet screen through the laptop camera. *Not shown:* real flight and the board's own camera.
 
-![Hardware in the loop](diyagram/edeler_hitl_en.png)
-
-![The bench: a laptop camera watches a tablet, the board runs perception and the decision](gorsel/edeler_kamera_duzeni.jpg)
-
-*The third-party video on the tablet is blurred.*
+![Hardware in the loop](diyagram/edeler_masa_duzeni_en.png)
 
 ## Results
 
@@ -302,13 +346,14 @@ likely something on the ground and not the drone. A 60 s empty-sky video opened 
 
 ## Build it yourself
 
-Everything is in the two repositories, step by step with expected output (`docs/yayin.md` § 12):
+Everything is in the two repositories, step by step with expected output (`board/README.md`,
+`mcu/README.md` and, in Turkish, `docs/yayin.md` § 12):
 
 1. **Board, Linux side:** clone gozcu-model, `bash board/setup.sh`, download the model from the
    `v1-model` release.
 2. **Camera:** stream a camera from the laptop as 10 fps MJPEG with ffmpeg (exact command in the
    repo); `board/perception.py --out -` prints one JSON line per frame.
-3. **Board, MCU side:** open our App Lab app (`edeler_app_lab_v1.zip`) or copy `mcu/sketch/` and
+3. **Board, MCU side:** open our App Lab app (`edeler_gozcu_app_lab_v1.zip`) or copy `mcu/sketch/` and
    `mcu/` into a new app; add the **MAVLink** (Oleg Kalachev, 2.0.36) and **Arduino_RouterBridge**
    libraries. `board/bridge_out.py --check` confirms Bridge.
 4. **Ground station and simulation:** `./start.sh` in gozcu-gcs, ArduPlane SITL, mavlink-router with
@@ -343,7 +388,7 @@ simulated aircraft without a board, follow *The whole chain on one computer* in 
   this write-up.
 - <https://github.com/EmirAkay-007/gozcu-model> (AGPL-3.0, because Ultralytics is): perception,
   training and evaluation, the board application.
-- App Lab app: `edeler_app_lab_v1.zip`.
+- App Lab app: `edeler_gozcu_app_lab_v1.zip`.
 
 ## Credits and licences
 
@@ -355,7 +400,7 @@ simulated aircraft without a board, follow *The whole chain on one computer* in 
 - **Software:** Ultralytics (training), LiteRT, OpenCV, NumPy, Pillow, msgpack, arduino-router,
   Arduino_RouterBridge, the Arduino Zephyr core, the MAVLink C library, pymavlink, mavlink-router,
   ArduPilot SITL and MAVProxy, ffmpeg, FastAPI, Leaflet and OpenStreetMap. Licences and how each is
-  used: `docs/yayin.md` § 13 and `THIRD_PARTY_NOTICES.md`.
+  used: `THIRD_PARTY_NOTICES.md` and, in Turkish, `docs/yayin.md` § 13.
 - **Thanks** to Robotistan for organising the competition, to Arduino for the board, to the dataset
   authors, and to the ArduPilot, Gazebo and MAVLink communities.
 
