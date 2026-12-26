@@ -72,8 +72,36 @@ GOZCU_PORT=5764 /tmp/gozcu_sketch above mpu-off            # right | left | ahea
 ```
 
 With `inhibit`: `Proposal 1 refused: switch on INHIBIT` once, D8 lit while it is retried, the
-heartbeat STANDBY. Not yet checked on the board itself: App Lab's build, the Bridge and Serial1
-with the real router (the measurement day, `docs/olcum_gunu.md` B).
+heartbeat STANDBY. On the board (13, 17 and 26 December) the same sketch ran from App Lab with the
+Bridge and with Serial1 through mavlink-router.
+
+### The whole chain on one computer: `bridge`
+
+`/tmp/gozcu_sketch bridge 120` plays no threat of its own: it listens on arduino-router's socket
+(`/var/run/arduino-router.sock`, so it runs as root) and gives the sketch what
+`perception.py --out bridge` sends. A video stream then turns the simulated aircraft:
+
+```
+drone clip -> perception.py -> gozcu_hb, gozcu_trk -> sketch.ino -> mavlink-router -> SITL
+```
+
+With SITL running and airborne, and mavlink-router's `[TcpEndpoint sitl]` on 5762, `[TcpEndpoint mcu]`
+on 5791 and `[UdpEndpoint gcs]` on 14551:
+
+```bash
+.venv/bin/python -E tools/tcp_join.py 5790 5791 &    # in place of the USB-TTL
+./start.sh --conn udpin:127.0.0.1:14551 &
+sudo GOZCU_PORT=5790 /tmp/gozcu_sketch bridge 120 &
+sudo python board/perception.py --source udp://127.0.0.1:5601 \
+     --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --out bridge      # in gozcu-model
+ffmpeg -re -i clip9.ts -c copy -f mpegts "udp://127.0.0.1:5601?pkt_size=1316"
+```
+
+Run five times on 26 December with Halmstad's `V_DRONE_001` at 9 frames/s: every time the first
+proposal came from the drone itself (track 1, drone, τ 7.8 s), the sketch turned right and the
+aircraft went from heading 91° to 161°. After the drone had dropped below the treeline, a building
+and trees on the horizon were taken for drones; one of them had a τ under 11 s for half a second,
+which kept the avoidance going until 13 s.
 
 ## The MPU's reports: `gozcu_link.h`
 

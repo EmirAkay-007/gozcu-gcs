@@ -1,13 +1,18 @@
 # Gözcü: camera-based detect-and-avoid for small UAVs on the Arduino UNO Q
 
 > Project Hub text (English), shortened from `docs/yayin.md`, which stays the single source: numbers
-> and their sources are there. Lines starting with `> TODO` are filled after the last recording.
+> and their sources are there. Lines starting with `> HUB` say what to do in the editor; they are not
+> part of the text.
 
-**Tagline:** A single camera finds air traffic, estimates the time to collision and flies the
-avoidance: the AI on the UNO Q's Linux side only proposes, the real-time microcontroller decides.
+**Title:** Gözcü: Camera-Based Detect-and-Avoid for Small UAVs on the Arduino UNO Q
 
-**Tags:** uav, drone, detect-and-avoid, computer-vision, yolo, litert, mavlink, ardupilot,
-uno-q, safety
+**One-line intro:** The AI on the Linux side spots an approaching drone and proposes; the real-time
+microcontroller decides and steers the aircraft away.
+
+**Tags:** at most three, from the Hub's own list: artificial intelligence, drones, safety (or the
+nearest names on the list). No component names.
+
+**Cover:** `gorsel/edeler_kapak.jpg`
 
 **Category:** Artificial Intelligence · **Team:** Edeler (Hüseyin Emir Akay, Ömer Mahfuz)
 
@@ -29,11 +34,13 @@ What we measured:
   mid-air collisions to 0/6**: the proposal comes ~9 s before impact, closest approach 202 m.
 - Out-of-envelope proposals (switch on INHIBIT, descending below the minimum altitude) were
   **refused on the board**, as in 3000 randomised cases on the computer.
+- A **real drone in a recorded clip turned the simulated aircraft** in 5 runs out of 5 (on a computer,
+  with the board's perception and MCU code).
 - The camera-to-decision latency and the safe-mode times were **not measured** on the board; what
   stands in for them is listed in Results.
 
-> TODO (video): embed the demo video (60–90 s): bench set-up, the ground station with the camera
-> picture, τ falling, the proposal, the LEDs and the plane turning in SITL, then the four LED edges.
+> HUB: embed the public YouTube link of `edeler_video_en.mp4` (86 s) here, and add the same link
+> under Documentation.
 
 ## The problem
 
@@ -146,7 +153,9 @@ of drones, 0.5 % of birds, 7.8 % of aircraft. Bird → drone confusion is 6.9 %,
 0.859, and drones correctly called drones fell from 87/128 to 9/128. A missed drone is the most
 expensive error here, so we kept FP32 and found the speed elsewhere.
 
-> TODO (image): `docs/model/edeler_v1_confusion_test.png`.
+![Confusion matrix on the test images](model/edeler_v1_confusion_test.png)
+
+![Perception locking on a drone: track, size and τ](gorsel/edeler_kilitlenme_en.jpg)
 
 ## Decision logic on the MCU
 
@@ -189,7 +198,13 @@ AUTO; the ground-station side of the other two exists and was tested against a s
 Each LED has a 330 Ω resistor (~4 mA at 3.3 V). The CP2102's supply pin is left unconnected. The
 schematic was drawn from this table with `schemdraw` (`docs/devre/`).
 
-> TODO (image): schematic PNG and the bench photo with the corrected wiring.
+![Schematic](devre/edeler_devre_semasi.png)
+
+![The board, the USB-TTL and the LEDs on the breadboard](gorsel/edeler_proje.jpg)
+
+![USB-TTL: only RXD, TXD and GND are connected](gorsel/edeler_usb_ttl.jpg)
+
+![ARM/INHIBIT switch with its safety cover](gorsel/edeler_anahtar.jpg)
 
 ## How we tested
 
@@ -209,11 +224,13 @@ competition, so Gözcü was tested in three layers, each with what it does **not
    perception itself (no false alarms, no class errors).
 3. **Hardware in the loop on the bench:** SITL and the ground station on a laptop, mavlink-router
    linking them to the MCU's Serial1 through the USB-TTL, real perception on the MPU watching a
-   phone screen through the laptop camera. *Not shown:* real flight and the board's own camera.
+   phone or tablet screen through the laptop camera. *Not shown:* real flight and the board's own camera.
 
 ![Hardware in the loop](diyagram/edeler_hitl_en.png)
 
-> TODO (image): HITL bench photo (`edeler_hitl_masa.jpg`).
+![The bench: a laptop camera watches a tablet, the board runs perception and the decision](gorsel/edeler_kamera_duzeni.jpg)
+
+*The third-party video on the tablet is blurred.*
 
 ## Results
 
@@ -236,13 +253,33 @@ competition, so Gözcü was tested in three layers, each with what it does **not
 | All encounters: NMAC | 48/54 |
 | Back to AUTO | 54/54, ~2 s after closest approach |
 
-**On the board:** threats from the right and from above were avoided (turn left, descend), both
-refusals were seen, Bridge delivered 362 messages per run with no errors, and a drone video on a
-phone produced two proposals that turned the SITL aircraft end to end. A 60 s empty-sky video opened
-no track at all.
+**On the board, all four directions** (26 December, synthetic threats from the MPU, SITL aircraft):
 
-> TODO (video): timeline of the final recording (τ at the proposal, avoidance duration) and the four
-> LED edges.
+| Threat from | Decision and LEDs | What the aircraft did |
+|---|---|---|
+| the left | turn right, D7 + D10 | heading 8° → 79° |
+| the right | turn left, D6 + D9 | heading 338° → 272° |
+| above | descend, D9 + D10 | altitude 100 → 85 m |
+| below | climb, D6 + D7 | altitude 100 → 134 m |
+
+![The four manoeuvres and their LEDs](gorsel/edeler_dort_yon.jpg)
+
+When the threat program ended, its heartbeat stopped and D5 lit: safe mode, with the aircraft staying
+on its mission. Both refusals were seen on the board too, and Bridge took about 360 messages per run
+with no errors.
+
+**From a real drone to a turn** (on a computer): a clip of a real drone (`V_DRONE_001`, CC0) was
+streamed at 9 frames/s to the same `perception.py`, whose Bridge messages went to the same
+`sketch.ino`, compiled for the PC, which flew ArduPlane SITL through mavlink-router. In five runs out
+of five the first proposal came from the drone itself (class drone, τ 7.8 s), the decision was to
+turn right, and the aircraft turned from heading 91° to 161°.
+
+![The ground station during the full chain: the drone, AVOID and the aircraft turning](gorsel/edeler_tam_zincir.jpg)
+
+**With the live camera on the board** the chain also ran end to end: proposals raised from a video on
+a screen turned the SITL aircraft (17 and 26 December). We count this as proof that the chain works,
+not that detection is right: in one of the recordings the object that raised the proposal was most
+likely something on the ground and not the drone. A 60 s empty-sky video opened no track at all.
 
 ## Limitations
 
@@ -254,7 +291,10 @@ no track at all.
 - **Speed depends on the source:** 9.2 frames/s with a 10 fps MJPEG source, 6.3 when decoding H.264.
 - **Not measured on the board:** end-to-end latency and safe-mode times (the method and the
   measuring sketch are in `mcu/latency_test/`).
-- **Not flight:** SITL and the bench only; the camera is a laptop camera looking at a phone.
+- **Not flight:** SITL and the bench only; the camera is a laptop camera looking at a screen.
+- **False alarms near the ground:** Gözcü is meant to look at the sky. When buildings, trees or the
+  ground fill the picture, some of them are taken for drones; in the full-chain run two objects on the
+  horizon were, after the drone had dropped below the treeline, and they made the avoidance longer.
 - **Perception:** the sky mask assumes level flight and a forward camera; targets below the horizon
   are not searched; 2–4 px birds can be missed; the data comes mostly from one dataset (Sweden,
   daylight).
@@ -276,7 +316,26 @@ Everything is in the two repositories, step by step with expected output (`docs/
    mavlink-router skips those bytes and resynchronises on the next MAVLink frame.
 5. **Avoidance without a camera:** `board/bridge_out.py --fake-threat 12 --from right|left|above|below`.
 
-> TODO: App Lab library screenshot; the full mavlink-router configuration of the bench.
+mavlink-router ties the three ends together; the MCU gets only the messages it needs:
+
+```ini
+[TcpEndpoint sitl]
+Address = 127.0.0.1
+Port = 5762
+
+[UdpEndpoint gcs]
+Mode = Normal
+Address = 127.0.0.1
+Port = 14551
+
+[UartEndpoint mcu]
+Device = /dev/ttyUSB0
+Baud = 115200
+AllowMsgIdOut = 0,30,33,74,76,77
+```
+
+The ground station then starts with `./start.sh --conn udpin:127.0.0.1:14551`. To see a video turn the
+simulated aircraft without a board, follow *The whole chain on one computer* in `mcu/README.md`.
 
 ## Code
 

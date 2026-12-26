@@ -1,6 +1,8 @@
 # Robotistan e-postası (taslak)
 
-> Hub yayını açılınca `[HUB-BAĞLANTISI]` doldurulur ve e-posta gönderilir. Ek: `edeler_proje_dosyalari.zip`.
+> Hub yayını açılınca `[...]` alanları doldurulur ve e-posta gönderilir. Sıra ve alan adları kılavuzun
+> örnek şablonundaki gibidir. Telefon ve e-posta adresi bu dosyaya yazılmaz (depo herkese açık);
+> yalnız gönderilen e-postaya yazılır.
 
 **Konu:** Arduino UNO Q Yarışması – Edeler Takımı – Gözcü Projesi
 
@@ -8,17 +10,18 @@
 
 Merhaba,
 
-Arduino UNO Q Türkiye İnovasyon Proje Yarışması için projemizi gönderiyoruz.
+Arduino UNO Q Türkiye İnovasyon Proje Yarışması kapsamında tamamladığımız projemize ait bilgileri ve
+maker.robotistan.com üzerinde yayınlanması için gerekli dosyaları iletiyoruz.
 
-**Proje adı:** Gözcü
+**Proje Adı:** Gözcü
 
-**Takım adı:** Edeler
+**Takım Adı:** Edeler
 
-**Takım üyeleri:** Hüseyin Emir Akay, Ömer Mahfuz
+**Takım Üyeleri:** Hüseyin Emir Akay, Ömer Mahfuz
 
-**Kategori:** Yapay Zekâ
+**Proje Kategorisi:** Yapay Zekâ
 
-**Kısa tanıtım:** Gözcü, küçük insansız hava araçları için tek kamerayla çalışan bir algıla-ve-kaçın
+**Kısa Proje Açıklaması:** Gözcü, küçük insansız hava araçları için tek kamerayla çalışan bir algıla-ve-kaçın
 sistemidir. UNO Q'nun Linux tarafı (QRB2210) kameradan gelen görüntüde gökyüzündeki dron, kuş ve
 hava araçlarını bir YOLO11n sınıflandırıcısıyla bulur, izler ve çarpışmaya kalan süreyi (τ) hesaplar.
 Mikrodenetleyici tarafı (STM32U585) bu öneriyi kendi güvenlik kurallarıyla değerlendirir, kaçınma
@@ -26,7 +29,7 @@ manevrasını MAVLink üzerinden otopilota uygulatır ve Linux tarafı susarsa g
 Yapay zekâ önerir, mikrodenetleyici karar verir. Sistem, kart üzerinde ArduPilot simülasyonuna bağlı
 olarak (HITL) saniyede 9,2 karede çalıştı.
 
-**Cihaz ve bileşenler:**
+**Kullanılan Cihaz ve Bileşenler:**
 
 - Arduino UNO Q 4 GB
 - Alüminyum Soğutucu Seti
@@ -39,9 +42,9 @@ olarak (HITL) saniyede 9,2 karede çalıştı.
 
 Robotistan bağlantılarıyla tam liste ekteki `edeler_bom.xlsx` dosyasındadır.
 
-**Donanım ve araçlar:** USB lojik analizör (24 MHz, 8 kanal) ve mini USB kablosu.
+**Kullanılan Donanım ve Araçlar:** USB lojik analizör (24 MHz, 8 kanal) ve mini USB kablosu.
 
-**Yazılım ve platformlar:** Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim),
+**Kullanılan Yazılım ve Platformlar:** Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim),
 ArduPilot SITL, mavlink-router, FastAPI.
 
 **Kaynak kod:**
@@ -49,12 +52,14 @@ ArduPilot SITL, mavlink-router, FastAPI.
 - <https://github.com/EmirAkay-007/gozcu-gcs> (yer istasyonu, MCU kodu, simülasyon araçları)
 - <https://github.com/EmirAkay-007/gozcu-model> (algı hattı ve model)
 
-**Ekteki dosyalar (`edeler_proje_dosyalari.zip`):** proje metni (`edeler_proje_metni.pdf`), demo
-videosu (`edeler_video.mp4`), kapak görseli (`edeler_kapak.jpg`), devre şeması
-(`edeler_devre_semasi.pdf`), malzeme listesi (`edeler_bom.xlsx`), App Lab uygulaması
-(`edeler_app_lab_v1.zip`) ve fotoğraflar (`edeler_*.jpg`).
+**Arduino Project Hub Proje Linki:** [HUB-BAĞLANTISI]
 
-**Arduino Project Hub bağlantısı:** [HUB-BAĞLANTISI]
+Projenin detaylı açıklaması, görselleri, videosu, kaynak kodları ve teknik dosyaları ekteki
+sıkıştırılmış dosya içerisinde yer almaktadır:
 
-Saygılarımızla,
-Hüseyin Emir Akay – Edeler Takımı
+**Ek Dosya:** `edeler_proje_dosyalari.zip`
+
+Edeler Takımı
+Hüseyin Emir Akay
+E-posta: [E-POSTA]
+Telefon: [TELEFON]

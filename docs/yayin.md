@@ -1,6 +1,6 @@
 # Gözcü: küçük İHA'lar için kamerayla algıla-ve-kaçın (yayın metni)
 
-> **Durum: TASLAK (12 Aralık 2026).** 13 bölümlük plan, yarışma kılavuzunun önerdiği sıraya göre
+> **Durum: ana metin, 26 Aralık 2026'da güncellendi.** 13 bölümlük plan, yarışma kılavuzunun önerdiği sıraya göre
 > (problem → çözüm → çalışma prensibi → yapım aşamaları → bağlantılar → yazılım mantığı → testler →
 > sonuç). Yazılan bölümler `[YAZILDI]`; diğerlerinin altında içerik notları ve açık sorular var.
 > Yayından önce bu dosyada ne `İçerik notları` ne de `Yayından önce` / `doğrulanmalı` kalmalı.
@@ -19,15 +19,15 @@
 
 | # | Bölüm | Durum | Beklenen girdi |
 |---|---|---|---|
-| 1 | Özet ve demo videosu | `[ÖLÇÜM]` | ölçüm günü E1 çekimi (Halmstad), kurgu |
+| 1 | Özet ve demo videosu | `[YAZILDI]` | — (video hazır) |
 | 2 | Problem | `[YAZILDI]` | — |
 | 3 | Çözüm ve mimari: "Yapay zekâ önerir, mikrodenetleyici karar verir" | `[YAZILDI]` | diyagramın görsel hali (Hub) |
-| 4 | Yapım aşamaları | `[KISMEN]` | her aşama için bir görsel |
-| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | D7↔D9 ve D5 düzeltmesinin videoda görülmesi, kartın beslemesi, fotoğraf seçimi |
+| 4 | Yapım aşamaları | `[YAZILDI]` | — |
+| 5 | Donanım, malzeme listesi ve devre şeması | `[KISMEN]` | — (26 Aralık videosunda doğrulandı) |
 | 6 | Algı hattı | `[YAZILDI]` | — |
 | 7 | Model ve performans | `[YAZILDI]` | — |
-| 8 | MCU karar mantığı | `[YAZILDI]` | dört kenarın kartta görülmesi (ölçüm günü E1) |
-| 9 | Test yöntemi | `[YAZILDI]` | HITL fotoğrafının seçimi |
+| 8 | MCU karar mantığı | `[YAZILDI]` | — (26 Aralık'ta dört yön kartta görüldü) |
+| 9 | Test yöntemi | `[YAZILDI]` | — |
 | 10 | Sonuçlar ve taahhüt edilen hedefler | `[KISMEN]` | E1 kaydı ve YKİ oturum kayıtları, Dell değerlendirmesi |
 | 11 | Sınırlamalar | `[YAZILDI]` | — |
 | 12 | Kendin kur | `[KISMEN]` | HITL'in tam router yapılandırması |
@@ -78,7 +78,7 @@ için Hub'a 30 Aralık'ta, ilk gün yayınlamak avantaj.
 
 ---
 
-## 1. Özet ve demo videosu `[ÖLÇÜM]`
+## 1. Özet ve demo videosu `[YAZILDI]`
 
 **Amaç:** Okuyucu 30 saniyede ne yapıldığını, neden önemli olduğunu ve neyin ölçüldüğünü görsün.
 
@@ -92,19 +92,16 @@ için Hub'a 30 Aralık'ta, ilk gün yayınlamak avantaj.
   sınırlı); kart 720p H.264'ü kendisi çözerken 6,3 kare/s'ye düşüyor (bölüm 7, 10, 11).
 - Kartta ölçülemeyenler de bir cümleyle söylenir: kameradan karara gecikme ve güvenli moda geçiş
   süreleri (bölüm 10).
-- **Demo videosu (60–90 s), öneri akış:**
-  1. 0–5 s: başlık, tek cümle problem.
-  2. 5–15 s: masa düzeni (laptop kamerası, telefonda `V_DRONE_001`, kart, LED'ler) [E1 telefon çekimi].
-  3. 15–45 s: bölünmüş ekran: masa | SITL haritası + YKİ (video panelinde kamera görüntüsü). τ düşer,
-     öneri, yön LED'i, uçağın dönüşü, hedef geçince AUTO'ya dönüş [E1 ekran kaydı].
-  4. 45–75 s: dört kenar, sahte tehditlerle (sağ, sol, yukarı, aşağı) ve her birinin sonunda güvenli
-     mod (D5) [E1]; kapanışta repo adresleri.
-- 17 Aralık'taki ilk gerçek zincir çekimi yayında kullanılmaz: telefonda başkasına ait YouTube
-  videoları oynatılmıştı. E1 tutmazsa ana sahne sahte tehditler olur ve videoda bu açıkça yazılır.
+- **Demo videosu (86 s, 26 Aralık):** `edeler_video.mp4` (Türkçe) ve `edeler_video_en.mp4` (İngilizce).
+  Sahneler: başlık; mimari; test düzeneği (kamera ekrana bakıyor, algı kartta); algının drona
+  kilitlenmesi (`V_DRONE_001`); tam zincir (aynı klipteki dron görülünce uçak sağa dönüyor,
+  bilgisayarda); kartta dört yön; güvenli mod; ölçümler ve açık kalanlar; repo adresleri. Her sahnenin
+  altında neyin kartta, neyin bilgisayarda çalıştığı yazar.
+- Üçüncü taraf videonun göründüğü yer bulanık; dizüstünün marka işaretleri kapatıldı (Hub üçüncü taraf
+  logosu istemiyor).
 
-**Kaynaklar:** `docs/olcum_gunu.md` (B, E), seçilen klip Halmstad `V_DRONE_001`.
-
-**Açık:** Videonun barındırılacağı yer (YouTube liste dışı mı?) ve Hub'a gömme biçimi.
+**Barındırma:** YouTube, **herkese açık** (kılavuz harici bağlantıların herkese açık ve kalıcı olmasını
+istiyor). Bağlantı Hub metnine gömülür ve *Documentation*'a eklenir.
 
 ---
 
@@ -334,17 +331,23 @@ ve kartta gecikmeyle güvenli modu ölçecek ayrı bir sketch yazıldı (bölüm
 
 Kart, Bridge ve MCU kodu, SITL'deki uçakla aynı masada birleştirildi (bölüm 9, 10). 13 Aralık'ta
 kamerasız kaçınma ve iki ret kartta onaylandı, 60 s'lik canlı ölçümde algı 9,2 kare/s'ye çıktı.
-17 Aralık'ta zincir ilk kez uçtan uca çalıştı: telefondaki dron videosundan gelen iki öneri SITL'deki
-uçağı döndürdü. Fotoğraflar ve kablolama notları bir hatayı da gösterdi: iki LED'in kabloları, kodun
+17 Aralık'ta zincir ilk kez uçtan uca çalıştı: telefonda oynayan videodan gelen iki öneri SITL'deki
+uçağı döndürdü (önerileri hangi nesnenin açtığı kaydedilmedi, bölüm 10). Fotoğraflar ve kablolama notları bir hatayı da gösterdi: iki LED'in kabloları, kodun
 beklediğinin ayna görüntüsü olacak şekilde takılmıştı; bu yüzden kart hangi yöne konursa konsun iki
 manevra yanlış kenarda görünüyordu. Düzeltme, iki kablonun yerini değiştirmekti (ölçüm günü E0).
 
-> **Yayından önce (görseller):** her aşama için bir görsel.
-> - Aşama 1: yer istasyonu ekran görüntüsü (`docs/screenshots/interface.jpg` var).
-> - Aşama 2: eğitim eğrisi ve karışıklık matrisi (Dell'den).
-> - Aşama 3: gökyüzü maskesinin bir telefon karesindeki hali, maskeli ve maskesiz aday karşılaştırması.
-> - Aşama 4–7: kartın, kablolamanın ve masa düzeninin fotoğrafları (18 Aralık'ta geldi, seçilecek).
-> - Aşama 6: kampanyadan bir karşılaşmanın SITL haritasındaki izi.
+### 8. Dört yön ve gerçek dron (26 Aralık)
+
+Kablolar düzeltildikten sonra kartta dört yön sırayla denendi; LED'ler ve uçağın hareketi hepsinde
+karara uydu (bölüm 10). Aynı gün zincir gerçek bir dronla da kapandı: `V_DRONE_001` klibi ağ yayını
+olarak algıya verildi, algının Bridge mesajları bilgisayara derlenen aynı sketch'e, onun komutları
+SITL'e gitti. Uçak, dron görüldüğü için döndü.
+
+**Görseller:** aşama 1 `screenshots/interface.jpg`; aşama 2 `model/edeler_v1_confusion_test.png`; aşama 3
+`gorsel/edeler_kilitlenme.jpg`; aşama 4 `gorsel/edeler_kart_yakin.jpg`, `edeler_usb_ttl.jpg`,
+`edeler_anahtar.jpg`; aşama 5–7 `gorsel/edeler_kamera_duzeni.jpg`, `diyagram/edeler_hitl.png`; aşama 8
+`gorsel/edeler_dort_yon.jpg`, `edeler_tam_zincir.jpg`. Kapak `gorsel/edeler_kapak.jpg`, tamamlanmış
+proje `gorsel/edeler_proje.jpg`.
 
 ---
 
@@ -353,7 +356,7 @@ manevra yanlış kenarda görünüyordu. Düzeltme, iki kablonun yerini değişt
 **Amaç:** Okuyucu düzeneği kurabilsin; Hub'ın *Devices & Components* listesi buradan çıkar.
 
 **İçerik notları**
-- **Parça listesi:** Arduino UNO Q 4 GB; USB-C hub (model adı yazılacak); kamera; 6 LED (5'i manevra ve ret, 1'i güvenli mod) + dirençler;
+- **Parça listesi:** Arduino UNO Q 4 GB; USB-C hub (UGREEN Revodok 105); 6 LED (5'i manevra ve ret, 1'i güvenli mod) + dirençler;
   ARM/INHIBIT anahtarı; USB-TTL dönüştürücü (MCU Serial1 ↔ laptop'taki mavlink-router); breadboard.
 - **Kamera dürüstçe:** Testlerde görüntü, laptop kamerasının Wi-Fi üzerinden 10 fps MJPEG yayınıdır
   (gozcu-model `board/README.md`); demo hedefi telefonda oynatılan videodur. Bu, uçuşa hazır bir
@@ -371,7 +374,7 @@ manevra yanlış kenarda görünüyordu. Düzeltme, iki kablonun yerini değişt
 
   Manevra → LED: tırman D6+D7, alçal D9+D10, sol D6+D9, sağ D7+D10.
 - Devre şeması: aşağıda.
-- Fotoğraflar ölçüm günü: masa düzeninin tamamı, LED'lerin yakın çekimi, anahtar.
+- Fotoğraflar: `gorsel/edeler_proje.jpg`, `edeler_usb_ttl.jpg`, `edeler_anahtar.jpg`.
 
 **Kaynaklar:** devir notundaki pin eşlemesi; `mcu/latency_test/latency_test.ino` (D8, D5);
 `docs/message_contract.md` (115200 baud gerekçesi).
@@ -379,7 +382,7 @@ manevra yanlış kenarda görünüyordu. Düzeltme, iki kablonun yerini değişt
 **Not:** Pin eşlemesi 12 Aralık'ta kesinleşti, LED'ler devrede bu pinlerde; ana sketch
 (`mcu/sketch/sketch.ino`) ve `mcu/example.ino` aynı eşlemeyi kullanıyor.
 
-**Doğrulanmalı:** kameranın model adı (testlerde laptop kamerası).
+**Kamera:** testlerde laptop kamerası kullanıldı; ayrı bir kamera modülü alınmadı ve listede yok.
 
 
 ### Malzeme listesi (BOM)
@@ -409,8 +412,7 @@ yarışmanın gönderdiği kart. Aynı liste `docs/bom/edeler_bom.csv`'de; `edel
 ([Robotistan](https://www.robotistan.com/mini-usb-cable-50cm)) ile bağlı; UART (D0/D1, CH1–CH2) ve gecikme/güvenli mod
 pinlerini (CH3–CH4) doğrulamak için.
 
-> **Yayından önce:**
-> - Ürün adları sipariş ekranındaki gibi; Hub'da Robotistan'ın İngilizce adları kullanılacak.
+Ürün adları sipariş ekranındaki gibi; Hub'da Robotistan'ın İngilizce adları kullanılır.
 
 ### Devre şeması
 
@@ -422,8 +424,8 @@ ZIP'ine `edeler_devre_semasi.pdf` olarak girer. Her LED 330 Ω dirençle sürül
 başına akım yaklaşık 4 mA. ARM anahtarı D3 ile GND arasında, pull-up MCU'nun içinde
 (`INPUT_PULLUP`). CP2102'nin besleme pini bağlanmaz; yalnız RX, TX ve GND.
 
-> **Yayından önce:** şema karttaki gerçek kablolamayla karşılaştırılacak (ölçüm günü, `olcum_gunu.md`
-> C bölümündeki parça kontrolü). Fark çıkarsa betik düzeltilip yeniden çalıştırılacak.
+Şema kartta denendi: 26 Aralık'ta dört yönde ve güvenli modda D5, D6, D7, D9 ve D10 tablodaki gibi
+yandı; ret LED'i (D8) ve anahtar (D3) 13 Aralık'taki iki rette, D0/D1 her koşuda çalıştı.
 
 ---
 
@@ -876,11 +878,10 @@ flowchart LR
 
 Kart masada duruyor ama simüle uçağı gerçekten uçuruyor. Uçak SITL'de, mavlink-router onu yer
 istasyonuna ve bir USB-TTL dönüştürücü üzerinden MCU'nun Serial1'ine bağlıyor. MCU, bir uçakta
-otopilotla nasıl konuşacaksa öyle konuşuyor. MPU'da gerçek algı çalışıyor; laptop kamerası, telefonda
-oynatılan yaklaşan hedef videosunu çekip karta yayınlıyor.
+otopilotla nasıl konuşacaksa öyle konuşuyor. MPU'da gerçek algı çalışıyor; laptop kamerası, telefonda ya da
+tablette oynatılan yaklaşan hedef videosunu çekip karta yayınlıyor.
 
-Kartta bu düzenle denenenler (13–17 Aralık): kamerasız kaçınma (sağdan tehdit → sola dönüş,
-yukarıdan tehdit → alçalma), iki ret (anahtar INHIBIT; 60 m'de alçalma, asgari irtifa), 60 s'lik canlı
+Kartta bu düzenle denenenler (13–26 Aralık): kamerasız kaçınma (dört yönün dördü), iki ret (anahtar INHIBIT; 60 m'de alçalma, asgari irtifa), 60 s'lik canlı
 hız ölçümü ve gerçek zincir. Bridge'de her denemede gönderilen 362 mesajın hiçbiri hata vermedi.
 
 İki zamanlama için kartta ölçüm yöntemi hazırlandı ama bu sürümde uygulanamadı (bölüm 10, 11):
@@ -903,7 +904,14 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 İki diyagramın resim hali: `docs/diyagram/edeler_test_katmanlari.png`, `edeler_hitl.png` (İngilizceleri
 `edeler_test_layers.png`, `edeler_hitl_en.png`).
 
-> **Yayından önce:** HITL düzeninin fotoğrafı (`edeler_hitl_masa.jpg` seçildi).
+![Kamera tablete bakıyor, algı ve karar kartta](gorsel/edeler_kamera_duzeni.jpg)
+
+*Tabletteki üçüncü taraf video bulanıklaştırıldı.*
+
+**Tam zincir, bilgisayarda (26 Aralık):** kart yerine aynı sketch bilgisayara derlenir ve Bridge
+soketini kendisi dinler (`/tmp/gozcu_sketch bridge`); gerisi aynıdır: video akışı → `perception.py` →
+`gozcu_hb`/`gozcu_trk` → sketch → mavlink-router → SITL. Komutlar `mcu/README.md`'de. *Göstermediği:*
+kartın hızı ve gerçek kamera.
 
 **Kod:** gozcu-gcs `tools/encounters.py`, `tools/encounter_geom.py`, `mcu/host/`,
 `mcu/latency_test/`, `docs/olcum_gunu.md`.
@@ -944,10 +952,17 @@ Bu iki süre yer istasyonundan ölçülemezdi, çünkü telemetri hattı kendi g
 - Zayıf hücreler açıkça yazılır: yandan kesen hafif uçak 6'nın 5'inde görüş alanına girmiyor;
   kafa kafaya küçük dron 6'nın 4'ünde τ yok, 2'sinde görülmedi (son ana kadar < 10 px); kafa kafaya
   büyük dron öneri 5 s önce, en yakın geçiş 6 → 90 m ama yine NMAC.
-- **Gerçek zincir (17 Aralık):** telefondaki dron videosundan iki öneri geldi (#13 ve #14, ikisi de
-  sağa dönüş). Uçak GUIDED'da döndü. #13'te kaçınma 20 s sınırıyla bitti ("timed out"); büyük
-  olasılıkla videodaki hedef yaklaşmayı sürdürdüğü için. #14'te hedef geçince bitti. Öneri anındaki τ ve zaman çizelgesi
-  YKİ'nin oturum kaydı ve kartın `demo_*.jsonl`'u gelince yazılacak.
+- **Kartta dört yön (26 Aralık, sentetik tehdit):** soldan → sağa dönüş, D7+D10, yön 8° → 79°;
+  sağdan → sola dönüş, D6+D9, 338° → 272°; yukarıdan → alçalma, D9+D10, 100 → 85 m; aşağıdan →
+  tırmanma, D6+D7, 100 → 134 m. Tehdit programı bitince kalp atışı kesildi, D5 yandı.
+- **Gerçek dronla tam zincir (26 Aralık, bilgisayarda):** `V_DRONE_001` 9 kare/s ağ yayını olarak
+  verildi. 5 koşunun 5'inde ilk öneri dronun kendisinden geldi (iz 1, dron, τ 7,8 s), karar sağa
+  dönüş oldu, uçak 91°'den 161°'ye döndü. Dron ağaç hattının altına indikten sonra ufuktaki bir bina
+  ve ağaçlar dron sanıldı; birinin τ'su yarım saniye 11 s'nin altında kaldı ve kaçınmayı 13 s'ye uzattı.
+- **Kartta canlı kamerayla (17 ve 26 Aralık):** ekranda oynayan videodan gelen öneriler SITL'deki uçağı
+  döndürdü (17 Aralık'ta #13 ve #14, ikisi de sağa; #13 20 s sınırıyla bitti). Bu, zincirin kartta
+  çalıştığını gösterir, tespitin doğruluğunu değil: önerileri hangi nesnenin açtığı kaydedilmedi;
+  26 Aralık kaydındaki tetikleyici büyük olasılıkla dron değil, yerdeki bir nesneydi (yanlış alarm).
 - **Canlı yanlış alarm:** 60 s'lik boş gökyüzü videosunda (13 Aralık) hiç iz açılmadı.
 - Yanlış öneri: `tools/find_demo_clips.py` taraması (291 video; öneri üreten klip 1,20'de 123,
   1,10'da 148); telefon kliplerinde çatı/bina kaynaklı yanlış öneriler (141551, 141604).
@@ -1114,11 +1129,22 @@ olduğu USB-TTL'i birbirine bağlıyor. MCU'nun uç noktasında yalnız MCU'nun 
 geçiyor (`docs/message_contract.md`):
 
 ```ini
+[TcpEndpoint sitl]
+Address = 127.0.0.1
+Port = 5762
+
+[UdpEndpoint gcs]
+Mode = Normal
+Address = 127.0.0.1
+Port = 14551
+
 [UartEndpoint mcu]
 Device = /dev/ttyUSB0
 Baud = 115200
 AllowMsgIdOut = 0,30,33,74,76,77
 ```
+
+Yer istasyonu buna `./start.sh --conn udpin:127.0.0.1:14551` ile bağlanır.
 
 MCU resetlendiğinde Zephyr'in açılış mesajı Serial1'den de çıkıyor; mavlink-router bu baytları atlayıp
 bir sonraki MAVLink çerçevesinde yeniden senkron oluyor (masada görüldü), bir şey yapmak gerekmiyor.
@@ -1147,10 +1173,7 @@ bir ölçüm sketch'iyle gecikme ve güvenli mod (A1–A4), sonra ana sketch'le 
 
 Arduino App Lab, Python, LiteRT, OpenCV, Ultralytics (eğitim), ArduPilot SITL, mavlink-router, FastAPI.
 
-> **Yayından önce:**
-> - App Lab'de kütüphane ekleme adımı ekran görüntüsüyle (ölçüm günü fotoğraflarından).
-> - HITL'in tam mavlink-router yapılandırması (SITL ve yer istasyonu uç noktaları) ölçüm gününden
->   sonra eklenecek.
+
 
 ---
 
